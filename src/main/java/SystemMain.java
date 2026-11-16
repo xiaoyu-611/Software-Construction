@@ -3,6 +3,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 import java.util.UUID;
+import java.util.Comparator;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 public class SystemMain {
     private static final List<User> userList = new ArrayList<>();
@@ -130,11 +133,14 @@ public class SystemMain {
             System.out.println("2. 查看全部资源");
             System.out.println("3. 修改资源");
             System.out.println("4. 删除资源");
+            System.out.println("5. 按名称查询资源");   // 任务8新增
             System.out.println("0. 返回主菜单");
             System.out.print("请选择操作：");
 
             int op = readInt();
-            if (op == 0) return;
+            if (op == 0) {
+                return;
+            }
 
             try {
                 switch (op) {
@@ -165,6 +171,17 @@ public class SystemMain {
                     case 4: {
                         Result<Void> result = deleteResource();
                         System.out.println(result.isSuccess() ? result.getMsg() : "操作失败：" + result.getMsg());
+                        break;
+                    }
+                    case 5: {
+                        System.out.print("请输入资源名称关键词：");
+                        String keyword = scanner.nextLine().trim();
+                        Result<List<CampusResource>> result = searchResourcesByName(keyword);
+                        if (result.isSuccess()) {
+                            printResourceList(result.getData());
+                        } else {
+                            System.out.println(result.getMsg());
+                        }
                         break;
                     }
                     default:
@@ -230,16 +247,17 @@ public class SystemMain {
         if (resourceList.isEmpty()) {
             return Result.fail("当前没有任何资源。");
         }
-        return Result.success("查询成功", new ArrayList<>(resourceList));
+        List<CampusResource> sortedList = resourceList.stream()
+                .sorted(Comparator.comparing(CampusResource::getId))
+                .collect(Collectors.toList());
+        return Result.success("查询成功", sortedList);
     }
-
     private static Result<List<CampusResource>> listAvailableResources() {
-        List<CampusResource> avail = new ArrayList<>();
-        for (CampusResource r : resourceList) {
-            if (r.getStatus() == ResourceStatus.AVAILABLE) {
-                avail.add(r);
-            }
-        }
+        List<CampusResource> avail = resourceList.stream()
+                .filter(r -> r.getStatus() == ResourceStatus.AVAILABLE)
+                .sorted(Comparator.comparing(CampusResource::getId))
+                .collect(Collectors.toList());
+
         if (avail.isEmpty()) {
             return Result.fail("暂无可预约资源。");
         }
@@ -300,12 +318,31 @@ public class SystemMain {
     }
 
     private static Result<CampusResource> findResourceById(String id) {
-        for (CampusResource r : resourceList) {
-            if (r.getId().equals(id)) {
-                return Result.success("查询成功", r);
-            }
+        Optional<CampusResource> opt = resourceList.stream()
+                .filter(r -> r.getId().equals(id))
+                .findFirst();
+
+        if (opt.isPresent()) {
+            return Result.success("查询成功", opt.get());
+        } else {
+            return Result.fail("未找到该ID对应的资源！");
         }
-        return Result.fail("未找到该ID对应的资源！");
+        // 也可以用 orElseGet 等，但为了返回 Result 需要手动判断
+    }
+
+    private static Result<List<CampusResource>> searchResourcesByName(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return Result.fail("搜索关键词不能为空！");
+        }
+        List<CampusResource> result = resourceList.stream()
+                .filter(r -> r.getName() != null && r.getName().toLowerCase().contains(keyword.toLowerCase()))
+                .sorted(Comparator.comparing(CampusResource::getId))
+                .collect(Collectors.toList());
+
+        if (result.isEmpty()) {
+            return Result.fail("未找到名称包含 \"" + keyword + "\" 的资源。");
+        }
+        return Result.success("查询成功，共 " + result.size() + " 条记录", result);
     }
 
     // ==================== 工具方法 ====================
