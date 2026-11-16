@@ -9,6 +9,7 @@ public class SystemMain {
     private static final Scanner scanner = new Scanner(System.in);
 
     public static void main(String[] args) {
+        userList.addAll(FileUtil.loadUsers());
         while (true) {
             System.out.println("\n====V1.2 校园资源预约系统====");
             System.out.println("1.登录");
@@ -117,6 +118,8 @@ public class SystemMain {
         //构造User对象，角色默认student，注册时间为当前时间
         User newUser = new User(username, pwd, "student", LocalDateTime.now());
         userList.add(newUser);
+        // 持久化到文件
+        FileUtil.appendUser(newUser);
         System.out.println("注册成功！");
         System.out.println(newUser);
     }
