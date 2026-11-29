@@ -1,0 +1,163 @@
+package com.example.javaschoolresourcemanagement.service;
+
+import com.example.javaschoolresourcemanagement.dao.ReserveDao;
+import com.example.javaschoolresourcemanagement.dao.ResourceDao;
+import com.example.javaschoolresourcemanagement.entity.CampusResource;
+import com.example.javaschoolresourcemanagement.entity.ReserveRecord;
+import com.example.javaschoolresourcemanagement.entity.ReserveStatus;
+import com.example.javaschoolresourcemanagement.entity.ResourceStatus;
+import com.example.javaschoolresourcemanagement.entity.Result;
+import com.example.javaschoolresourcemanagement.entity.User;
+import com.example.javaschoolresourcemanagement.exception.BusinessException;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+public class ResourceServiceImpl implements ResourceService {
+    private final List<CampusResource> resourceList = new ArrayList<>();
+    private final ResourceDao resourceDao;
+    private final ReserveDao reserveDao;
+
+    public ResourceServiceImpl(ResourceDao resourceDao, ReserveDao reserveDao) {
+        this.resourceDao = resourceDao;
+        this.reserveDao = reserveDao;
+        this.resourceList.addAll(resourceDao.loadAll());
+    }
+
+    private void checkAdmin(User currentUser) {
+        if (currentUser == null || !"admin".equals(currentUser.getRole())) {
+            throw new BusinessException("无权限执行该操作！");
+        }
+    }
+
+    @Override
+    public Result<CampusResource> addResource(String name, String type, String location,
+                                              String description, User currentUser) {
+        try {
+            checkAdmin(currentUser);
+            if (name == null || name.trim().isEmpty()) {
+                return Result.fail("资源名称不能为空！");
+            }
+            String id = "R-" + UUID.randomUUID();
+            CampusResource resource = new CampusResource(id, name, type,
+                    ResourceStatus.AVAILABLE, location, description);
+            resourceList.add(resource);
+            resourceDao.append(resource);
+            return Result.success("资源新增成功！", resource);
+        } catch (BusinessException e) {
+            return Result.fail(e.getMessage());
+        }
+    }
+
+    @Override
+    public Result<List<CampusResource>> findAll(User currentUser) {
+        try {
+            checkAdmin(currentUser);
+            if (resourceList.isEmpty()) {
+                return Result.fail("当前没有任何资源。");
+            }
+            List<CampusResource> sorted = resourceList.stream()
+                    .sorted(Comparator.comparing(CampusResource::getId))
+                    .collect(Collectors.toList());
+            return Result.success("查询成功", sorted);
+        } catch (BusinessException e) {
+            return Result.fail(e.getMessage());
+        }
+    }
+
+    @Override
+    public Result<List<CampusResource>> findAvailable() {
+        List<CampusResource> avail = resourceList.stream()
+                .filter(r -> r.getStatus() == ResourceStatus.AVAILABLE)
+                .sorted(Comparator.comparing(CampusResource::getId))
+                .collect(Collectors.toList());
+        if (avail.isEmpty()) {
+            return Result.fail("暂无可预约资源。");
+        }
+        return Result.success("查询成功", avail);
+    }
+
+    @Override
+    public Result<CampusResource> findById(String id) {
+        Optional<CampusResource> opt = resourceList.stream()
+                .filter(r -> r.getId().equals(id))
+                .findFirst();
+        return opt.map(r -> Result.success("查询成功", r))
+                .orElse(Result.fail("未找到该ID对应的资源！"));
+    }
+
+    @Override
+    public Result<Void> updateResource(String id, String name, String type, String location,
+                                       String description, String statusStr, User currentUser) {
+        try {
+            checkAdmin(currentUser);
+            Result<CampusResource> findResult = findById(id);
+            if (!findResult.isSuccess()) {
+                return Result.fail(findResult.getMsg());
+            }
+            CampusResource res = findResult.getData();
+
+            if (name != null && !name.trim().isEmpty()) res.setName(name);
+            if (type != null && !type.trim().isEmpty()) res.setType(type);
+            if (location != null && !location.trim().isEmpty()) res.setLocation(location);
+            if (description != null && !description.trim().isEmpty()) res.setDescription(description);
+
+            if (statusStr != null && !statusStr.trim().isEmpty()) {
+                try {
+                    ResourceStatus newStatus = ResourceStatus.valueOf(statusStr.trim().toUpperCase());
+                    res.setStatus(newStatus);
+                } catch (IllegalArgumentException e) {
+                    return Result.fail("状态值非法，只能是AVAILABLE、OCCUPIED或DISABLED！");
+                }
+            }
+
+            resourceDao.saveAll(resourceList);
+            return Result.success("资源修改成功！");
+        } catch (BusinessException e) {
+            return Result.fail(e.getMessage());
+        }
+    }
+
+    @Override
+    public Result<Void> deleteResource(String id, User currentUser) {
+        try {
+            checkAdmin(currentUser);
+            Result<CampusResource> findResult = findById(id);
+            if (!findResult.isSuccess()) {
+                return Result.fail(findResult.getMsg());
+            }
+
+            List<ReserveRecord> records = reserveDao.loadAll();
+            boolean hasPass = records.stream()
+                    .anyMatch(r -> r.getResourceId().equals(id) && r.getStatus() == ReserveStatus.PASS);
+            if (hasPass) {
+                return Result.fail("该资源存在已通过的预约记录，禁止删除！");
+            }
+
+            resourceList.remove(findResult.getData());
+            resourceDao.saveAll(resourceList);
+            return Result.success("资源删除成功！");
+        } catch (BusinessException e) {
+            return Result.fail(e.getMessage());
+        }
+    }
+
+    @Override
+    public Result<List<CampusResource>> searchByName(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return Result.fail("搜索关键词不能为空！");
+        }
+        List<CampusResource> result = resourceList.stream()
+                .filter(r -> r.getName() != null && r.getName().toLowerCase().contains(keyword.toLowerCase()))
+                .sorted(Comparator.comparing(CampusResource::getId))
+                .collect(Collectors.toList());
+        if (result.isEmpty()) {
+            return Result.fail("未找到名称包含 \"" + keyword + "\" 的资源。");
+        }
+        return Result.success("查询成功，共 " + result.size() + " 条记录", result);
+    }
+}

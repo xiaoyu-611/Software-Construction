@@ -1,3 +1,5 @@
+package com.example.javaschoolresourcemanagement.entity;
+
 /**
  * 校园资源实体类，仅承载数据，无业务逻辑
  */
@@ -42,7 +44,7 @@ public class CampusResource {
 
     @Override
     public String toString() {
-        return "CampusResource{" +
+        return "entity.CampusResource{" +
                 "id='" + id + '\'' +
                 ", name='" + name + '\'' +
                 ", type='" + type + '\'' +

@@ -1,0 +1,57 @@
+package com.example.javaschoolresourcemanagement.service;
+
+import com.example.javaschoolresourcemanagement.dao.UserDao;
+import com.example.javaschoolresourcemanagement.entity.Result;
+import com.example.javaschoolresourcemanagement.entity.User;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+public class UserServiceImpl implements UserService {
+    private final List<User> userList = new ArrayList<>();
+    private final UserDao userDao;
+
+    public UserServiceImpl(UserDao userDao) {
+        this.userDao = userDao;
+        this.userList.addAll(userDao.loadAll());
+    }
+
+    @Override
+    public Result<User> login(String username, String password) {
+        if (username == null || username.trim().isEmpty()) {
+            return Result.fail("账号不能为空！");
+        }
+        if (password == null || password.isEmpty()) {
+            return Result.fail("密码不能为空！");
+        }
+        for (User user : userList) {
+            if (user.getUsername().equals(username)) {
+                if (user.getPassword().equals(password)) {
+                    return Result.success("登录成功", user);
+                }
+                return Result.fail("密码错误！");
+            }
+        }
+        return Result.fail("用户不存在！");
+    }
+
+    @Override
+    public Result<User> register(String username, String password) {
+        if (username == null || username.trim().isEmpty()) {
+            return Result.fail("账号不能为空！");
+        }
+        if (password == null || password.length() < 6) {
+            return Result.fail("密码长度不能小于6位！");
+        }
+        for (User user : userList) {
+            if (user.getUsername().equals(username)) {
+                return Result.fail("该用户名已存在！");
+            }
+        }
+        User newUser = new User(username, password, "student", LocalDateTime.now());
+        userList.add(newUser);
+        userDao.append(newUser);
+        return Result.success("注册成功", newUser);
+    }
+}

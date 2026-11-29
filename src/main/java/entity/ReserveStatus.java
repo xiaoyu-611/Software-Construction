@@ -1,3 +1,5 @@
+package com.example.javaschoolresourcemanagement.entity;
+
 public enum ReserveStatus {
     PENDING("待审核"),
     PASS("已通过"),
