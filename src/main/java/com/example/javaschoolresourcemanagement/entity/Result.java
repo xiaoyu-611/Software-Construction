@@ -1,3 +1,5 @@
+package com.example.javaschoolresourcemanagement.entity;
+
 /**
  * 统一业务操作返回结果封装
  * @param <T> 业务数据类型
@@ -38,7 +40,7 @@ public class Result<T> {
 
     @Override
     public String toString() {
-        return "Result{" +
+        return "entity.Result{" +
                 "success=" + success +
                 ", msg='" + msg + '\'' +
                 ", data=" + data +

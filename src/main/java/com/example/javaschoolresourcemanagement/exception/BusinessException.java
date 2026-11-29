@@ -1,3 +1,5 @@
+package com.example.javaschoolresourcemanagement.exception;
+
 /**
  * 业务异常基类
  * 所有自定义业务异常均继承此类，统一在表现层捕获处理

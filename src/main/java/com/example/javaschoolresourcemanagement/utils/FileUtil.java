@@ -1,3 +1,7 @@
+package com.example.javaschoolresourcemanagement.utils;
+
+import com.example.javaschoolresourcemanagement.entity.User;
+
 import java.io.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -62,7 +66,7 @@ public class FileUtil {
     }
 
     /**
-     * 将 User 对象格式化为一行字符串（用于写入文件）
+     * 将 entity.User 对象格式化为一行字符串（用于写入文件）
      * 格式：username|password|role|registerTime
      */
     private static String formatUser(User user) {
@@ -73,7 +77,7 @@ public class FileUtil {
     }
 
     /**
-     * 将一行字符串解析为 User 对象
+     * 将一行字符串解析为 entity.User 对象
      * 如果格式错误或解析失败，返回 null（由调用方决定是否跳过）
      */
     private static User parseUser(String line) {

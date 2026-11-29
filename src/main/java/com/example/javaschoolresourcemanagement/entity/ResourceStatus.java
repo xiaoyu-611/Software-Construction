@@ -1,3 +1,5 @@
+package com.example.javaschoolresourcemanagement.entity;
+
 /**
  * 资源状态枚举
  */

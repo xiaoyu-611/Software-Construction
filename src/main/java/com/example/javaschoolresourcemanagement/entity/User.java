@@ -1,3 +1,5 @@
+package com.example.javaschoolresourcemanagement.entity;
+
 import java.time.LocalDateTime;
 
 public class User {
@@ -28,7 +30,7 @@ public class User {
 
     @Override
     public String toString() {
-        return "User{" +
+        return "entity.User{" +
                 "username='" + username + '\'' +
                 ", password='" + password + '\'' +
                 ", role='" + role + '\'' +
