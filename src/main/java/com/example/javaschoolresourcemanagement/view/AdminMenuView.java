@@ -7,7 +7,6 @@ import com.example.javaschoolresourcemanagement.entity.User;
 import com.example.javaschoolresourcemanagement.service.ReserveService;
 import com.example.javaschoolresourcemanagement.service.ResourceService;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Scanner;
 
@@ -27,15 +26,17 @@ public class AdminMenuView {
 
     public void show() {
         while (true) {
-            System.out.println("\n===== 管理员资源管理菜单 =====");
+            System.out.println("\n===== 管理员菜单 =====");
             System.out.println("1. 新增资源");
             System.out.println("2. 查看全部资源");
             System.out.println("3. 修改资源");
             System.out.println("4. 删除资源");
             System.out.println("5. 按名称查询资源");
             System.out.println("6. 查看全部预约记录");
-            System.out.println("7. 审核预约");
-            System.out.println("8. 按条件查询预约");
+            System.out.println("7. 查看待审核预约");
+            System.out.println("8. 审核通过");
+            System.out.println("9. 审核驳回");
+            System.out.println("10. 按条件查询预约");
             System.out.println("0. 返回主菜单");
             System.out.print("请选择操作：");
             int op = readInt();
@@ -48,8 +49,10 @@ public class AdminMenuView {
                 case 4: doDelete(); break;
                 case 5: doSearchByName(); break;
                 case 6: doListAllReservations(); break;
-                case 7: doAudit(); break;
-                case 8: doQueryByCondition(); break;
+                case 7: doListPending(); break;
+                case 8: doApprove(); break;
+                case 9: doReject(); break;
+                case 10: doQueryByCondition(); break;
                 default: System.out.println("无效选项！");
             }
         }
@@ -128,12 +131,30 @@ public class AdminMenuView {
         }
     }
 
-    private void doAudit() {
-        System.out.print("请输入要审核的预约记录ID：");
+    private void doListPending() {
+        Result<List<ReserveRecord>> result = reserveService.queryPendingReservations(currentUser);
+        if (result.isSuccess()) {
+            ConsolePrinter.printReserveList(result.getData());
+        } else {
+            System.out.println(result.getMsg());
+        }
+    }
+
+    private void doApprove() {
+        System.out.println("提示：可在【7. 查看待审核预约】中获取待审核记录ID。");
+        System.out.print("请输入要审核通过的预约记录ID：");
         String recordId = scanner.nextLine().trim();
-        System.out.print("请输入审核结果（1-通过 / 2-驳回）：");
-        int decision = readInt();
-        Result<Void> result = reserveService.auditReserve(recordId, decision);
+        Result<Void> result = reserveService.approveReserve(recordId, currentUser);
+        System.out.println(result.isSuccess() ? result.getMsg() : "操作失败：" + result.getMsg());
+    }
+
+    private void doReject() {
+        System.out.println("提示：可在【7. 查看待审核预约】中获取待审核记录ID。");
+        System.out.print("请输入要驳回的预约记录ID：");
+        String recordId = scanner.nextLine().trim();
+        System.out.print("请输入驳回原因：");
+        String rejectReason = scanner.nextLine().trim();
+        Result<Void> result = reserveService.rejectReserve(recordId, rejectReason, currentUser);
         System.out.println(result.isSuccess() ? result.getMsg() : "操作失败：" + result.getMsg());
     }
 

@@ -11,12 +11,30 @@ public class ReserveRecord {
     private LocalDateTime reserveEndTime;
     private ReserveStatus status;
     private String remark;
+    /** 驳回原因，仅管理员审核驳回时写入 */
+    private String rejectReason;
+    /** 审核时间，管理员审核（通过/驳回）时自动回填 */
+    private LocalDateTime auditTime;
 
     public ReserveRecord() {}
 
+    /**
+     * 兼容任务 9 的历史构造方式（不含驳回原因、审核时间）
+     */
     public ReserveRecord(String recordId, String resourceId, String applicantUsername,
                          LocalDateTime applyTime, LocalDateTime reserveStartTime,
                          LocalDateTime reserveEndTime, ReserveStatus status, String remark) {
+        this(recordId, resourceId, applicantUsername, applyTime, reserveStartTime,
+                reserveEndTime, status, remark, "", null);
+    }
+
+    /**
+     * 全参构造
+     */
+    public ReserveRecord(String recordId, String resourceId, String applicantUsername,
+                         LocalDateTime applyTime, LocalDateTime reserveStartTime,
+                         LocalDateTime reserveEndTime, ReserveStatus status, String remark,
+                         String rejectReason, LocalDateTime auditTime) {
         this.recordId = recordId;
         this.resourceId = resourceId;
         this.applicantUsername = applicantUsername;
@@ -25,6 +43,8 @@ public class ReserveRecord {
         this.reserveEndTime = reserveEndTime;
         this.status = status;
         this.remark = remark;
+        this.rejectReason = rejectReason;
+        this.auditTime = auditTime;
     }
 
     public String getRecordId() { return recordId; }
@@ -43,6 +63,10 @@ public class ReserveRecord {
     public void setStatus(ReserveStatus status) { this.status = status; }
     public String getRemark() { return remark; }
     public void setRemark(String remark) { this.remark = remark; }
+    public String getRejectReason() { return rejectReason; }
+    public void setRejectReason(String rejectReason) { this.rejectReason = rejectReason; }
+    public LocalDateTime getAuditTime() { return auditTime; }
+    public void setAuditTime(LocalDateTime auditTime) { this.auditTime = auditTime; }
 
     @Override
     public String toString() {
@@ -55,6 +79,8 @@ public class ReserveRecord {
                 ", reserveEndTime=" + reserveEndTime +
                 ", status=" + status +
                 ", remark='" + remark + '\'' +
+                ", rejectReason='" + rejectReason + '\'' +
+                ", auditTime=" + auditTime +
                 '}';
     }
 }

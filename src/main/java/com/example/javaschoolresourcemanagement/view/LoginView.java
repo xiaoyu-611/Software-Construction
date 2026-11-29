@@ -17,7 +17,7 @@ public class LoginView {
 
     public User show() {
         while (true) {
-            System.out.println("\n===== 校园资源预约系统 V3.0 =====");
+            System.out.println("\n===== 校园资源预约系统 V3.2 =====");
             System.out.println("1. 登录");
             System.out.println("2. 注册");
             System.out.println("0. 退出程序");

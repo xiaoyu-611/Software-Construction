@@ -28,6 +28,15 @@ public class ResourceServiceImpl implements ResourceService {
         this.resourceList.addAll(resourceDao.loadAll());
     }
 
+    /**
+     * 以文件为准刷新内存副本：预约审核会修改资源状态（占用/释放），
+     * 刷新后可保证资源模块展示到最新的联动状态。
+     */
+    private void refresh() {
+        resourceList.clear();
+        resourceList.addAll(resourceDao.loadAll());
+    }
+
     private void checkAdmin(User currentUser) {
         if (currentUser == null || !"admin".equals(currentUser.getRole())) {
             throw new BusinessException("无权限执行该操作！");
@@ -39,6 +48,7 @@ public class ResourceServiceImpl implements ResourceService {
                                               String description, User currentUser) {
         try {
             checkAdmin(currentUser);
+            refresh();
             if (name == null || name.trim().isEmpty()) {
                 return Result.fail("资源名称不能为空！");
             }
@@ -57,6 +67,7 @@ public class ResourceServiceImpl implements ResourceService {
     public Result<List<CampusResource>> findAll(User currentUser) {
         try {
             checkAdmin(currentUser);
+            refresh();
             if (resourceList.isEmpty()) {
                 return Result.fail("当前没有任何资源。");
             }
@@ -71,6 +82,7 @@ public class ResourceServiceImpl implements ResourceService {
 
     @Override
     public Result<List<CampusResource>> findAvailable() {
+        refresh();
         List<CampusResource> avail = resourceList.stream()
                 .filter(r -> r.getStatus() == ResourceStatus.AVAILABLE)
                 .sorted(Comparator.comparing(CampusResource::getId))
@@ -83,6 +95,7 @@ public class ResourceServiceImpl implements ResourceService {
 
     @Override
     public Result<CampusResource> findById(String id) {
+        refresh();
         Optional<CampusResource> opt = resourceList.stream()
                 .filter(r -> r.getId().equals(id))
                 .findFirst();
@@ -95,6 +108,7 @@ public class ResourceServiceImpl implements ResourceService {
                                        String description, String statusStr, User currentUser) {
         try {
             checkAdmin(currentUser);
+            refresh();
             Result<CampusResource> findResult = findById(id);
             if (!findResult.isSuccess()) {
                 return Result.fail(findResult.getMsg());
@@ -126,6 +140,7 @@ public class ResourceServiceImpl implements ResourceService {
     public Result<Void> deleteResource(String id, User currentUser) {
         try {
             checkAdmin(currentUser);
+            refresh();
             Result<CampusResource> findResult = findById(id);
             if (!findResult.isSuccess()) {
                 return Result.fail(findResult.getMsg());
@@ -148,6 +163,7 @@ public class ResourceServiceImpl implements ResourceService {
 
     @Override
     public Result<List<CampusResource>> searchByName(String keyword) {
+        refresh();
         if (keyword == null || keyword.trim().isEmpty()) {
             return Result.fail("搜索关键词不能为空！");
         }

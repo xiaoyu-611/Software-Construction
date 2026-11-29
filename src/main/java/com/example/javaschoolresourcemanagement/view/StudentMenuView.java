@@ -30,8 +30,8 @@ public class StudentMenuView {
             System.out.println("\n===== 学生菜单 =====");
             System.out.println("1. 查看可预约资源");
             System.out.println("2. 提交预约申请");
-            System.out.println("3. 查询我的预约");
-            System.out.println("4. 取消预约");
+            System.out.println("3. 查看我的预约（含状态与驳回原因）");
+            System.out.println("4. 取消预约（仅【待审核】【已通过】可取消）");
             System.out.println("0. 返回主菜单");
             System.out.print("请选择操作：");
             int op = readInt();
@@ -79,7 +79,12 @@ public class StudentMenuView {
         String remark = scanner.nextLine().trim();
 
         Result<ReserveRecord> result = reserveService.submitReserve(resourceId, start, end, remark, currentUser);
-        System.out.println(result.isSuccess() ? result.getMsg() : "操作失败：" + result.getMsg());
+        if (result.isSuccess()) {
+            System.out.println(result.getMsg());
+            System.out.println("预约记录ID：" + result.getData().getRecordId());
+        } else {
+            System.out.println("操作失败：" + result.getMsg());
+        }
     }
 
     private void doQueryMyReservations() {
@@ -92,6 +97,7 @@ public class StudentMenuView {
     }
 
     private void doCancelReserve() {
+        System.out.println("提示：仅【待审核】【已通过】状态可取消，可在【3. 查看我的预约】中获取记录ID。");
         System.out.print("请输入要取消的预约记录ID：");
         String recordId = scanner.nextLine().trim();
         Result<Void> result = reserveService.cancelReserve(recordId, currentUser);

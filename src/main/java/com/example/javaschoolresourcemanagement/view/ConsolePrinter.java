@@ -26,8 +26,8 @@ public class ConsolePrinter {
             System.out.println("暂无数据");
             return;
         }
-        System.out.printf("%-40s %-40s %-15s %-20s %-20s %-20s %-8s %s%n",
-                "记录ID", "资源ID", "申请人", "申请时间", "开始时间", "结束时间", "状态", "备注");
+        System.out.printf("%-40s %-40s %-12s %-8s %-20s %-20s %-20s %s%n",
+                "记录ID", "资源ID", "申请人", "状态", "申请时间", "开始时间", "结束时间", "备注");
         System.out.println("--------------------------------------------------------------------------------------------------------");
         for (ReserveRecord r : list) {
             printReserveRecord(r);
@@ -35,9 +35,18 @@ public class ConsolePrinter {
     }
 
     public static void printReserveRecord(ReserveRecord r) {
-        System.out.printf("%-40s %-40s %-15s %-20s %-20s %-20s %-8s %s%n",
+        System.out.printf("%-40s %-40s %-12s %-8s %-20s %-20s %-20s %s%n",
                 r.getRecordId(), r.getResourceId(), r.getApplicantUsername(),
-                r.getApplyTime().toString(), r.getReserveStartTime().toString(),
-                r.getReserveEndTime().toString(), r.getStatus().getLabel(), r.getRemark());
+                r.getStatus().getLabel(), r.getApplyTime().toString(), r.getReserveStartTime().toString(),
+                r.getReserveEndTime().toString(), r.getRemark());
+        // 审核信息（驳回原因、审核时间）单独一行展示，避免表格过宽
+        if (r.getAuditTime() != null || (r.getRejectReason() != null && !r.getRejectReason().isEmpty())) {
+            StringBuilder sb = new StringBuilder("    审核信息：审核时间=");
+            sb.append(r.getAuditTime() == null ? "-" : r.getAuditTime().toString());
+            if (r.getRejectReason() != null && !r.getRejectReason().isEmpty()) {
+                sb.append("，驳回原因=").append(r.getRejectReason());
+            }
+            System.out.println(sb);
+        }
     }
 }
