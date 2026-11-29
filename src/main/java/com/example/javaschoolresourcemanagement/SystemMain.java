@@ -1,11 +1,5 @@
 package com.example.javaschoolresourcemanagement;
 
-import com.example.javaschoolresourcemanagement.dao.ReserveDao;
-import com.example.javaschoolresourcemanagement.dao.ReserveDaoFileImpl;
-import com.example.javaschoolresourcemanagement.dao.ResourceDao;
-import com.example.javaschoolresourcemanagement.dao.ResourceDaoFileImpl;
-import com.example.javaschoolresourcemanagement.dao.UserDao;
-import com.example.javaschoolresourcemanagement.dao.UserDaoFileImpl;
 import com.example.javaschoolresourcemanagement.entity.User;
 import com.example.javaschoolresourcemanagement.service.ReserveService;
 import com.example.javaschoolresourcemanagement.service.ReserveServiceImpl;
@@ -23,13 +17,11 @@ public class SystemMain {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
 
-        UserDao userDao = new UserDaoFileImpl();
-        ResourceDao resourceDao = new ResourceDaoFileImpl();
-        ReserveDao reserveDao = new ReserveDaoFileImpl();
-
-        UserService userService = new UserServiceImpl(userDao);
-        ResourceService resourceService = new ResourceServiceImpl(resourceDao, reserveDao);
-        ReserveService reserveService = new ReserveServiceImpl(reserveDao, resourceDao);
+        // 统一通过 getInstance() 获取全局唯一业务服务实例，不再 new Service / Dao；
+        // 服务内部依赖的 DAO 由 DaoFactory 提供，程序启动只加载一次磁盘数据。
+        UserService userService = UserServiceImpl.getInstance();
+        ResourceService resourceService = ResourceServiceImpl.getInstance();
+        ReserveService reserveService = ReserveServiceImpl.getInstance();
 
         LoginView loginView = new LoginView(scanner, userService);
 

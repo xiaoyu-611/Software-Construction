@@ -1,5 +1,6 @@
 package com.example.javaschoolresourcemanagement.service;
 
+import com.example.javaschoolresourcemanagement.dao.DaoFactory;
 import com.example.javaschoolresourcemanagement.dao.UserDao;
 import com.example.javaschoolresourcemanagement.entity.Result;
 import com.example.javaschoolresourcemanagement.entity.User;
@@ -9,12 +10,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class UserServiceImpl implements UserService {
-    private final List<User> userList = new ArrayList<>();
-    private final UserDao userDao;
 
-    public UserServiceImpl(UserDao userDao) {
-        this.userDao = userDao;
+    /** 饿汉式单例：类加载时创建唯一实例 */
+    private static final UserServiceImpl INSTANCE = new UserServiceImpl();
+
+    private final List<User> userList = new ArrayList<>();
+    private final UserDao userDao = DaoFactory.getUserDao();
+
+    /** 私有构造，禁止外部 new；DAO 统一由工厂获取 */
+    private UserServiceImpl() {
         this.userList.addAll(userDao.loadAll());
+    }
+
+    public static UserService getInstance() {
+        return INSTANCE;
     }
 
     @Override

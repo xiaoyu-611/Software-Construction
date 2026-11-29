@@ -1,5 +1,6 @@
 package com.example.javaschoolresourcemanagement.service;
 
+import com.example.javaschoolresourcemanagement.dao.DaoFactory;
 import com.example.javaschoolresourcemanagement.dao.ReserveDao;
 import com.example.javaschoolresourcemanagement.dao.ResourceDao;
 import com.example.javaschoolresourcemanagement.entity.CampusResource;
@@ -18,14 +19,21 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class ResourceServiceImpl implements ResourceService {
-    private final List<CampusResource> resourceList = new ArrayList<>();
-    private final ResourceDao resourceDao;
-    private final ReserveDao reserveDao;
 
-    public ResourceServiceImpl(ResourceDao resourceDao, ReserveDao reserveDao) {
-        this.resourceDao = resourceDao;
-        this.reserveDao = reserveDao;
+    /** 饿汉式单例：类加载时创建唯一实例 */
+    private static final ResourceServiceImpl INSTANCE = new ResourceServiceImpl();
+
+    private final List<CampusResource> resourceList = new ArrayList<>();
+    private final ResourceDao resourceDao = DaoFactory.getResourceDao();
+    private final ReserveDao reserveDao = DaoFactory.getReserveRecordDao();
+
+    /** 私有构造，禁止外部 new；DAO 统一由工厂获取 */
+    private ResourceServiceImpl() {
         this.resourceList.addAll(resourceDao.loadAll());
+    }
+
+    public static ResourceService getInstance() {
+        return INSTANCE;
     }
 
     /**

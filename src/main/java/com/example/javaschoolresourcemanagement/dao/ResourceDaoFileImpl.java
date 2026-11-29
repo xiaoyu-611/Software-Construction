@@ -3,21 +3,47 @@ package com.example.javaschoolresourcemanagement.dao;
 import com.example.javaschoolresourcemanagement.entity.CampusResource;
 import com.example.javaschoolresourcemanagement.utils.ResourceFileUtil;
 
+import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 校园资源 DAO 文件实现（饿汉单例）
+ * <p>
+ * 全局唯一实例，构造时一次性把 resource.txt 加载进内存缓存；
+ * 新增 / 修改 / 删除后同步写文件并更新缓存，业务层始终拿到同一份数据。
+ */
 public class ResourceDaoFileImpl implements ResourceDao {
+
+    /** 饿汉式单例：类加载时即创建唯一实例 */
+    private static final ResourceDaoFileImpl INSTANCE = new ResourceDaoFileImpl();
+
+    private final List<CampusResource> cache = new ArrayList<>();
+
+    /** 私有构造，禁止外部 new */
+    private ResourceDaoFileImpl() {
+        cache.addAll(ResourceFileUtil.loadResources());
+    }
+
+    public static ResourceDao getInstance() {
+        return INSTANCE;
+    }
+
     @Override
     public List<CampusResource> loadAll() {
-        return ResourceFileUtil.loadResources();
+        // 返回副本，防止调用方直接改动 DAO 内部缓存
+        return new ArrayList<>(cache);
     }
 
     @Override
     public void append(CampusResource resource) {
         ResourceFileUtil.appendResource(resource);
+        cache.add(resource);
     }
 
     @Override
     public void saveAll(List<CampusResource> resources) {
         ResourceFileUtil.writeAllResources(resources);
+        cache.clear();
+        cache.addAll(resources);
     }
 }

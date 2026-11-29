@@ -1,5 +1,6 @@
 package com.example.javaschoolresourcemanagement.service;
 
+import com.example.javaschoolresourcemanagement.dao.DaoFactory;
 import com.example.javaschoolresourcemanagement.dao.ReserveDao;
 import com.example.javaschoolresourcemanagement.dao.ResourceDao;
 import com.example.javaschoolresourcemanagement.entity.CampusResource;
@@ -29,16 +30,23 @@ import java.util.stream.Collectors;
  * 联动规则：PASS 占用资源，PASS 被取消释放资源；REJECT / PENDING / CANCEL 不占用资源。
  */
 public class ReserveServiceImpl implements ReserveService {
+
+    /** 饿汉式单例：类加载时创建唯一实例 */
+    private static final ReserveServiceImpl INSTANCE = new ReserveServiceImpl();
+
     private final List<ReserveRecord> reserveRecordList = new ArrayList<>();
     private final List<CampusResource> resourceList = new ArrayList<>();
-    private final ReserveDao reserveDao;
-    private final ResourceDao resourceDao;
+    private final ReserveDao reserveDao = DaoFactory.getReserveRecordDao();
+    private final ResourceDao resourceDao = DaoFactory.getResourceDao();
 
-    public ReserveServiceImpl(ReserveDao reserveDao, ResourceDao resourceDao) {
-        this.reserveDao = reserveDao;
-        this.resourceDao = resourceDao;
+    /** 私有构造，禁止外部 new；DAO 统一由工厂获取 */
+    private ReserveServiceImpl() {
         this.reserveRecordList.addAll(reserveDao.loadAll());
         this.resourceList.addAll(resourceDao.loadAll());
+    }
+
+    public static ReserveService getInstance() {
+        return INSTANCE;
     }
 
     /**
