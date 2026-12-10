@@ -9,13 +9,15 @@ import com.example.javaschoolresourcemanagement.entity.User;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class UserServiceImpl implements UserService {
 
     /** 饿汉式单例：类加载时创建唯一实例 */
     private static final UserServiceImpl INSTANCE = new UserServiceImpl();
 
-    private final List<User> userList = new ArrayList<>();
+    /** 任务 17：写时复制列表，多线程读写安全 */
+    private final List<User> userList = new CopyOnWriteArrayList<>();
     private final UserDao userDao = DaoFactory.getUserDao();
 
     /** 私有构造，禁止外部 new；DAO 统一由工厂获取 */
@@ -29,7 +31,7 @@ public class UserServiceImpl implements UserService {
 
     @OperationLog("用户登录")
     @Override
-    public Result<User> login(String username, String password) {
+    public synchronized Result<User> login(String username, String password) {
         if (username == null || username.trim().isEmpty()) {
             return Result.fail("账号不能为空！");
         }
@@ -49,7 +51,7 @@ public class UserServiceImpl implements UserService {
 
     @OperationLog("用户注册")
     @Override
-    public Result<User> register(String username, String password) {
+    public synchronized Result<User> register(String username, String password) {
         if (username == null || username.trim().isEmpty()) {
             return Result.fail("账号不能为空！");
         }

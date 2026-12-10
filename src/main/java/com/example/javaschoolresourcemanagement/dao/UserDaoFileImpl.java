@@ -5,6 +5,7 @@ import com.example.javaschoolresourcemanagement.utils.FileUtil;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * 用户 DAO 文件实现（饿汉单例）
@@ -17,7 +18,7 @@ public class UserDaoFileImpl implements UserDao {
     /** 饿汉式单例：类加载时即创建唯一实例 */
     private static final UserDaoFileImpl INSTANCE = new UserDaoFileImpl();
 
-    private final List<User> cache = new ArrayList<>();
+    private final List<User> cache = new CopyOnWriteArrayList<>();
 
     /** 私有构造，禁止外部 new */
     private UserDaoFileImpl() {
@@ -29,13 +30,13 @@ public class UserDaoFileImpl implements UserDao {
     }
 
     @Override
-    public List<User> loadAll() {
+    public synchronized List<User> loadAll() {
         // 返回副本，防止调用方直接改动 DAO 内部缓存
         return new ArrayList<>(cache);
     }
 
     @Override
-    public void append(User user) {
+    public synchronized void append(User user) {
         FileUtil.appendUser(user);
         cache.add(user);
     }

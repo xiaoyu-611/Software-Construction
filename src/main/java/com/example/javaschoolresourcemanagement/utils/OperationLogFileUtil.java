@@ -48,8 +48,12 @@ public class OperationLogFileUtil {
         return list;
     }
 
-    /** 追加一条日志到文件末尾 */
-    public static void appendLog(OperationLogRecord record) {
+    /**
+     * 追加一条日志到文件末尾。
+     * <p>
+     * 任务 17：加 synchronized 防止多个写线程并发打开同一文件造成行互相覆盖 / 错行。
+     */
+    public static synchronized void appendLog(OperationLogRecord record) {
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(FILE_NAME, true))) {
             writer.write(formatLog(record));
             writer.newLine();

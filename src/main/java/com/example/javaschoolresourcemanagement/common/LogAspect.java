@@ -1,7 +1,8 @@
 package com.example.javaschoolresourcemanagement.common;
 
+import com.example.javaschoolresourcemanagement.common.adapter.LogSerializer;
+import com.example.javaschoolresourcemanagement.common.adapter.ReflectLogSerializer;
 import com.example.javaschoolresourcemanagement.common.annotation.OperationLog;
-import com.example.javaschoolresourcemanagement.common.util.ObjectReflectUtil;
 import com.example.javaschoolresourcemanagement.dao.DaoFactory;
 import com.example.javaschoolresourcemanagement.dao.OperationLogDao;
 import com.example.javaschoolresourcemanagement.entity.OperationLogRecord;
@@ -38,8 +39,21 @@ public final class LogAspect {
     /** 日志 DAO（单例），构造时已把 operation_log.txt 历史日志读入内存 */
     private static final OperationLogDao LOG_DAO = DaoFactory.getOperationLogDao();
 
+    /**
+     * 对象序列化器：默认用反射适配器。
+     * 任务 18 起切面面向 {@link LogSerializer} 抽象编程，换成 JSON / toString 实现无需改切面。
+     */
+    private static volatile LogSerializer logSerializer = new ReflectLogSerializer();
+
     /** 工具类，禁止实例化 */
     private LogAspect() {
+    }
+
+    /** 替换日志序列化实现（演示适配器可插拔，不影响任何业务代码） */
+    public static void setLogSerializer(LogSerializer serializer) {
+        if (serializer != null) {
+            logSerializer = serializer;
+        }
     }
 
     // ==================== 对外入口 ====================
@@ -148,7 +162,7 @@ public final class LogAspect {
         return "(" + body + ")";
     }
 
-    /** 单个入参描述：字符串加引号，其余对象走反射工具 */
+    /** 单个入参描述：字符串加引号，其余对象交给序列化适配器 */
     private static String describeArg(Object arg) {
         if (arg == null) {
             return "null";
@@ -156,7 +170,7 @@ public final class LogAspect {
         if (arg instanceof String) {
             return "'" + arg + "'";
         }
-        return ObjectReflectUtil.objectToString(arg);
+        return logSerializer.serialize(arg);
     }
 
     /** 登录、注册方法的第 2 个参数（下标 1）是密码，日志中必须脱敏 */
@@ -174,7 +188,7 @@ public final class LogAspect {
         sb.append("success=").append(result.isSuccess())
                 .append("，msg=").append(result.getMsg());
         if (result.getData() != null) {
-            sb.append("，data=").append(ObjectReflectUtil.objectToString(result.getData()));
+            sb.append("，data=").append(logSerializer.serialize(result.getData()));
         }
         return sb.toString();
     }

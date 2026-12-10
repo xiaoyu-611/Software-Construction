@@ -1,5 +1,6 @@
 package com.example.javaschoolresourcemanagement;
 
+import com.example.javaschoolresourcemanagement.common.util.ThreadPoolUtil;
 import com.example.javaschoolresourcemanagement.dao.DaoFactory;
 import com.example.javaschoolresourcemanagement.view.MainView;
 
@@ -23,5 +24,8 @@ public class SystemMain {
 
         // 启动主视图
         new MainView(new Scanner(System.in)).start();
+
+        // 任务 17：用户退出后优雅关闭线程池，阻塞等待队列里的异步日志全部落盘
+        ThreadPoolUtil.shutdown();
     }
 }

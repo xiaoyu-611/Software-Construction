@@ -9,7 +9,7 @@ import com.example.javaschoolresourcemanagement.entity.User;
 import com.example.javaschoolresourcemanagement.entity.UserStatDTO;
 import com.example.javaschoolresourcemanagement.enums.ReserveStatus;
 import com.example.javaschoolresourcemanagement.service.ReserveService;
-import com.example.javaschoolresourcemanagement.service.ReserveServiceImpl;
+import com.example.javaschoolresourcemanagement.service.ServiceFactory;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
@@ -24,8 +24,11 @@ import java.util.Map;
  */
 public class ReserveController {
 
-    /** 通过单例入口获取业务服务 */
-    private final ReserveService reserveService = ReserveServiceImpl.getInstance();
+    /**
+     * 通过 ServiceFactory 获取业务服务：拿到的是「耗时统计装饰器 + 真实实现」的组合对象，
+     * Controller 只认 ReserveService 接口，感知不到装饰器的存在。
+     */
+    private final ReserveService reserveService = ServiceFactory.getReserveService();
 
     /**
      * 提交预约申请（学生）

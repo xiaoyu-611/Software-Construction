@@ -5,6 +5,7 @@ import com.example.javaschoolresourcemanagement.utils.ResourceFileUtil;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * 校园资源 DAO 文件实现（饿汉单例）
@@ -17,7 +18,7 @@ public class ResourceDaoFileImpl implements ResourceDao {
     /** 饿汉式单例：类加载时即创建唯一实例 */
     private static final ResourceDaoFileImpl INSTANCE = new ResourceDaoFileImpl();
 
-    private final List<CampusResource> cache = new ArrayList<>();
+    private final List<CampusResource> cache = new CopyOnWriteArrayList<>();
 
     /** 私有构造，禁止外部 new */
     private ResourceDaoFileImpl() {
@@ -29,19 +30,19 @@ public class ResourceDaoFileImpl implements ResourceDao {
     }
 
     @Override
-    public List<CampusResource> loadAll() {
+    public synchronized List<CampusResource> loadAll() {
         // 返回副本，防止调用方直接改动 DAO 内部缓存
         return new ArrayList<>(cache);
     }
 
     @Override
-    public void append(CampusResource resource) {
+    public synchronized void append(CampusResource resource) {
         ResourceFileUtil.appendResource(resource);
         cache.add(resource);
     }
 
     @Override
-    public void saveAll(List<CampusResource> resources) {
+    public synchronized void saveAll(List<CampusResource> resources) {
         ResourceFileUtil.writeAllResources(resources);
         cache.clear();
         cache.addAll(resources);

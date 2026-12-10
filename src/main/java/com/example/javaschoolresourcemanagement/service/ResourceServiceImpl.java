@@ -17,6 +17,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 public class ResourceServiceImpl implements ResourceService {
@@ -24,7 +25,8 @@ public class ResourceServiceImpl implements ResourceService {
     /** 饿汉式单例：类加载时创建唯一实例 */
     private static final ResourceServiceImpl INSTANCE = new ResourceServiceImpl();
 
-    private final List<CampusResource> resourceList = new ArrayList<>();
+    /** 任务 17：写时复制列表，多线程读写安全 */
+    private final List<CampusResource> resourceList = new CopyOnWriteArrayList<>();
     private final ResourceDao resourceDao = DaoFactory.getResourceDao();
     private final ReserveDao reserveDao = DaoFactory.getReserveRecordDao();
 
@@ -54,7 +56,7 @@ public class ResourceServiceImpl implements ResourceService {
 
     @OperationLog("新增校园资源")
     @Override
-    public Result<CampusResource> addResource(String name, String type, String location,
+    public synchronized Result<CampusResource> addResource(String name, String type, String location,
                                               String description, User currentUser) {
         try {
             checkAdmin(currentUser);
@@ -74,7 +76,7 @@ public class ResourceServiceImpl implements ResourceService {
     }
 
     @Override
-    public Result<List<CampusResource>> findAll(User currentUser) {
+    public synchronized Result<List<CampusResource>> findAll(User currentUser) {
         try {
             checkAdmin(currentUser);
             refresh();
@@ -91,7 +93,7 @@ public class ResourceServiceImpl implements ResourceService {
     }
 
     @Override
-    public Result<List<CampusResource>> findAvailable() {
+    public synchronized Result<List<CampusResource>> findAvailable() {
         refresh();
         List<CampusResource> avail = resourceList.stream()
                 .filter(r -> r.getStatus() == ResourceStatus.AVAILABLE)
@@ -104,7 +106,7 @@ public class ResourceServiceImpl implements ResourceService {
     }
 
     @Override
-    public Result<CampusResource> findById(String id) {
+    public synchronized Result<CampusResource> findById(String id) {
         refresh();
         Optional<CampusResource> opt = resourceList.stream()
                 .filter(r -> r.getId().equals(id))
@@ -115,7 +117,7 @@ public class ResourceServiceImpl implements ResourceService {
 
     @OperationLog("修改校园资源")
     @Override
-    public Result<Void> updateResource(String id, String name, String type, String location,
+    public synchronized Result<Void> updateResource(String id, String name, String type, String location,
                                        String description, String statusStr, User currentUser) {
         try {
             checkAdmin(currentUser);
@@ -149,7 +151,7 @@ public class ResourceServiceImpl implements ResourceService {
 
     @OperationLog("删除校园资源")
     @Override
-    public Result<Void> deleteResource(String id, User currentUser) {
+    public synchronized Result<Void> deleteResource(String id, User currentUser) {
         try {
             checkAdmin(currentUser);
             refresh();
@@ -174,7 +176,7 @@ public class ResourceServiceImpl implements ResourceService {
     }
 
     @Override
-    public Result<List<CampusResource>> searchByName(String keyword) {
+    public synchronized Result<List<CampusResource>> searchByName(String keyword) {
         refresh();
         if (keyword == null || keyword.trim().isEmpty()) {
             return Result.fail("搜索关键词不能为空！");

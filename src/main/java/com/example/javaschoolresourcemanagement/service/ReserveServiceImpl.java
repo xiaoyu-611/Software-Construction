@@ -3,6 +3,7 @@ package com.example.javaschoolresourcemanagement.service;
 import com.example.javaschoolresourcemanagement.common.BusinessException;
 import com.example.javaschoolresourcemanagement.common.Result;
 import com.example.javaschoolresourcemanagement.common.annotation.OperationLog;
+import com.example.javaschoolresourcemanagement.common.util.ThreadPoolUtil;
 import com.example.javaschoolresourcemanagement.dao.DaoFactory;
 import com.example.javaschoolresourcemanagement.dao.ReserveDao;
 import com.example.javaschoolresourcemanagement.dao.ResourceDao;
@@ -27,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 /**
@@ -40,8 +42,9 @@ public class ReserveServiceImpl implements ReserveService {
     /** 饿汉式单例：类加载时创建唯一实例 */
     private static final ReserveServiceImpl INSTANCE = new ReserveServiceImpl();
 
-    private final List<ReserveRecord> reserveRecordList = new ArrayList<>();
-    private final List<CampusResource> resourceList = new ArrayList<>();
+    /** 任务 17：写时复制列表，多线程读写安全 */
+    private final List<ReserveRecord> reserveRecordList = new CopyOnWriteArrayList<>();
+    private final List<CampusResource> resourceList = new CopyOnWriteArrayList<>();
     private final ReserveDao reserveDao = DaoFactory.getReserveRecordDao();
     private final ResourceDao resourceDao = DaoFactory.getResourceDao();
 
@@ -99,7 +102,7 @@ public class ReserveServiceImpl implements ReserveService {
 
     @OperationLog("提交预约申请")
     @Override
-    public Result<ReserveRecord> submitReserve(String resourceId, LocalDateTime start, LocalDateTime end,
+    public synchronized Result<ReserveRecord> submitReserve(String resourceId, LocalDateTime start, LocalDateTime end,
                                                String remark, User currentUser) {
         try {
             refresh();
@@ -138,7 +141,7 @@ public class ReserveServiceImpl implements ReserveService {
                 throw new BusinessException("该时间段与已通过的预约冲突，请选择其他时间！");
             }
 
-            String recordId = "RR-" + UUID.randomUUID();
+            String recordId = "R-" + UUID.randomUUID();
             ReserveRecord record = new ReserveRecord(recordId, resourceId.trim(), currentUser.getUsername(),
                     LocalDateTime.now(), start, end, ReserveStatus.PENDING, remark, "", null);
             reserveRecordList.add(record);
@@ -150,7 +153,7 @@ public class ReserveServiceImpl implements ReserveService {
     }
 
     @Override
-    public Result<List<ReserveRecord>> queryMyReservations(User currentUser) {
+    public synchronized Result<List<ReserveRecord>> queryMyReservations(User currentUser) {
         try {
             refresh();
             if (currentUser == null) {
@@ -171,7 +174,7 @@ public class ReserveServiceImpl implements ReserveService {
 
     @OperationLog("取消预约")
     @Override
-    public Result<Void> cancelReserve(String recordId, User currentUser) {
+    public synchronized Result<Void> cancelReserve(String recordId, User currentUser) {
         try {
             refresh();
             if (currentUser == null) {
@@ -216,7 +219,7 @@ public class ReserveServiceImpl implements ReserveService {
     }
 
     @Override
-    public Result<List<ReserveRecord>> queryAllReservations() {
+    public synchronized Result<List<ReserveRecord>> queryAllReservations() {
         try {
             refresh();
             if (reserveRecordList.isEmpty()) {
@@ -232,7 +235,7 @@ public class ReserveServiceImpl implements ReserveService {
     }
 
     @Override
-    public Result<List<ReserveRecord>> queryPendingReservations(User currentUser) {
+    public synchronized Result<List<ReserveRecord>> queryPendingReservations(User currentUser) {
         try {
             refresh();
             checkAdmin(currentUser, "仅管理员可查看待审核预约！");
@@ -250,7 +253,7 @@ public class ReserveServiceImpl implements ReserveService {
     }
 
     @Override
-    public Result<List<ReserveRecord>> queryReservationsByCondition(String resourceId, String username, String statusStr) {
+    public synchronized Result<List<ReserveRecord>> queryReservationsByCondition(String resourceId, String username, String statusStr) {
         try {
             refresh();
             ReserveStatus status = null;
@@ -281,7 +284,7 @@ public class ReserveServiceImpl implements ReserveService {
 
     @OperationLog("审核预约通过")
     @Override
-    public Result<Void> approveReserve(String recordId, User currentUser) {
+    public synchronized Result<Void> approveReserve(String recordId, User currentUser) {
         try {
             refresh();
             checkAdmin(currentUser, "无审核权限，仅管理员可审核预约！");
@@ -308,7 +311,7 @@ public class ReserveServiceImpl implements ReserveService {
 
     @OperationLog("审核预约驳回")
     @Override
-    public Result<Void> rejectReserve(String recordId, String rejectReason, User currentUser) {
+    public synchronized Result<Void> rejectReserve(String recordId, String rejectReason, User currentUser) {
         try {
             refresh();
             checkAdmin(currentUser, "无审核权限，仅管理员可审核预约！");
@@ -335,7 +338,11 @@ public class ReserveServiceImpl implements ReserveService {
 
     // ==================================================================
     // 任务 14：Stream 高阶 API 统计（不使用 for 循环手动计数、不手动累加 Map）
+    // 任务 17：聚合提交线程池异步执行，主线程带超时等待
     // ==================================================================
+
+    /** 统计任务等待上限（秒） */
+    private static final long STAT_TIMEOUT_SECONDS = 5L;
 
     /**
      * 统计 1：按资源分组统计预约数据
@@ -343,13 +350,17 @@ public class ReserveServiceImpl implements ReserveService {
      * 分组 → 各状态计数 → 计算通过率 → 组装 DTO → 按通过数降序。
      */
     @Override
-    public Result<List<ResourceStatDTO>> statByResource() {
+    public synchronized Result<List<ResourceStatDTO>> statByResource() {
         try {
             refresh();
             if (reserveRecordList.isEmpty()) {
                 throw new BusinessException("暂无预约记录，无法生成资源统计报表。");
             }
-            List<ResourceStatDTO> statList = buildResourceStatList();
+            // 锁内取快照，后台线程只读自己的副本
+            List<ReserveRecord> records = new ArrayList<>(reserveRecordList);
+            List<CampusResource> resources = new ArrayList<>(resourceList);
+            List<ResourceStatDTO> statList = ThreadPoolUtil.submitAndWait(
+                    () -> buildResourceStatList(records, resources), STAT_TIMEOUT_SECONDS);
             return Result.success("统计完成：共 " + statList.size() + " 个资源产生过预约", statList);
         } catch (BusinessException e) {
             return Result.fail(e.getMessage());
@@ -362,7 +373,7 @@ public class ReserveServiceImpl implements ReserveService {
      * 热度定义：审核通过预约次数越高越热门；结果已按通过数降序，再 limit(n) 截断。
      */
     @Override
-    public Result<List<ResourceStatDTO>> topHotResources(int topN) {
+    public synchronized Result<List<ResourceStatDTO>> topHotResources(int topN) {
         try {
             refresh();
             if (topN <= 0) {
@@ -371,10 +382,15 @@ public class ReserveServiceImpl implements ReserveService {
             if (reserveRecordList.isEmpty()) {
                 throw new BusinessException("暂无预约记录，无法生成热度排行。");
             }
-            List<ResourceStatDTO> sorted = buildResourceStatList();
-            List<ResourceStatDTO> top = sorted.stream()
-                    .limit(Math.min(topN, sorted.size()))
-                    .collect(Collectors.toList());
+            List<ReserveRecord> records = new ArrayList<>(reserveRecordList);
+            List<CampusResource> resources = new ArrayList<>(resourceList);
+            int limit = topN;
+            List<ResourceStatDTO> top = ThreadPoolUtil.submitAndWait(() -> {
+                List<ResourceStatDTO> sorted = buildResourceStatList(records, resources);
+                return sorted.stream()
+                        .limit(Math.min(limit, sorted.size()))
+                        .collect(Collectors.toList());
+            }, STAT_TIMEOUT_SECONDS);
             return Result.success("热门资源 TOP " + top.size() + "（按审核通过次数降序）", top);
         } catch (BusinessException e) {
             return Result.fail(e.getMessage());
@@ -385,25 +401,15 @@ public class ReserveServiceImpl implements ReserveService {
      * 统计 3：按申请人分组统计个人预约情况
      */
     @Override
-    public Result<List<UserStatDTO>> statByUser() {
+    public synchronized Result<List<UserStatDTO>> statByUser() {
         try {
             refresh();
             if (reserveRecordList.isEmpty()) {
                 throw new BusinessException("暂无预约记录，无法生成用户统计报表。");
             }
-            List<UserStatDTO> userStats = reserveRecordList.stream()
-                    .collect(Collectors.groupingBy(ReserveRecord::getApplicantUsername))
-                    .entrySet().stream()
-                    .map(entry -> {
-                        List<ReserveRecord> records = entry.getValue();
-                        Map<ReserveStatus, Long> statusCount = countByStatus(records);
-                        return new UserStatDTO(entry.getKey(), records.size(),
-                                statusCount.getOrDefault(ReserveStatus.PASS, 0L),
-                                statusCount.getOrDefault(ReserveStatus.REJECT, 0L));
-                    })
-                    .sorted(Comparator.comparingLong(UserStatDTO::getTotalApplyCount).reversed()
-                            .thenComparing(UserStatDTO::getApplicantUsername))
-                    .collect(Collectors.toList());
+            List<ReserveRecord> records = new ArrayList<>(reserveRecordList);
+            List<UserStatDTO> userStats = ThreadPoolUtil.submitAndWait(
+                    () -> buildUserStatList(records), STAT_TIMEOUT_SECONDS);
             return Result.success("统计完成：共 " + userStats.size() + " 位用户提交过预约", userStats);
         } catch (BusinessException e) {
             return Result.fail(e.getMessage());
@@ -417,19 +423,16 @@ public class ReserveServiceImpl implements ReserveService {
      * 保证报表四行齐全（全程无 for 循环累加）。
      */
     @Override
-    public Result<Map<ReserveStatus, Long>> statusSummary() {
+    public synchronized Result<Map<ReserveStatus, Long>> statusSummary() {
         try {
             refresh();
             if (reserveRecordList.isEmpty()) {
                 throw new BusinessException("暂无预约记录，无法生成状态汇总。");
             }
-            Map<ReserveStatus, Long> counted = countByStatus(reserveRecordList);
-            Map<ReserveStatus, Long> summary = Arrays.stream(ReserveStatus.values())
-                    .collect(Collectors.toMap(status -> status,
-                            status -> counted.getOrDefault(status, 0L),
-                            (left, right) -> left,
-                            () -> new EnumMap<>(ReserveStatus.class)));
-            return Result.success("统计完成：共 " + reserveRecordList.size() + " 条预约记录", summary);
+            List<ReserveRecord> records = new ArrayList<>(reserveRecordList);
+            Map<ReserveStatus, Long> summary = ThreadPoolUtil.submitAndWait(
+                    () -> buildStatusSummary(records), STAT_TIMEOUT_SECONDS);
+            return Result.success("统计完成：共 " + records.size() + " 条预约记录", summary);
         } catch (BusinessException e) {
             return Result.fail(e.getMessage());
         }
@@ -438,19 +441,22 @@ public class ReserveServiceImpl implements ReserveService {
     /**
      * 资源统计的流式管道：供「资源报表」与「热度排行」共用，避免重复聚合逻辑。
      * 分组 → 状态计数 → 通过率 → 查资源名（缺失填「资源已删除」）→ 按通过数降序。
+     * <p>
+     * 入参是主线程取好的快照，方法本身不碰共享集合，可被后台线程安全调用。
      */
-    private List<ResourceStatDTO> buildResourceStatList() {
-        Map<String, String> resourceNameMap = resourceList.stream()
+    private List<ResourceStatDTO> buildResourceStatList(List<ReserveRecord> records,
+                                                        List<CampusResource> resources) {
+        Map<String, String> resourceNameMap = resources.stream()
                 .collect(Collectors.toMap(CampusResource::getId, CampusResource::getName, (a, b) -> a));
 
-        return reserveRecordList.stream()
+        return records.stream()
                 .collect(Collectors.groupingBy(ReserveRecord::getResourceId))
                 .entrySet().stream()
                 .map(entry -> {
                     String resourceId = entry.getKey();
-                    List<ReserveRecord> records = entry.getValue();
-                    long total = records.size();
-                    Map<ReserveStatus, Long> statusCount = countByStatus(records);
+                    List<ReserveRecord> group = entry.getValue();
+                    long total = group.size();
+                    Map<ReserveStatus, Long> statusCount = countByStatus(group);
                     long pass = statusCount.getOrDefault(ReserveStatus.PASS, 0L);
                     long reject = statusCount.getOrDefault(ReserveStatus.REJECT, 0L);
                     long cancel = statusCount.getOrDefault(ReserveStatus.CANCEL, 0L);
@@ -461,6 +467,33 @@ public class ReserveServiceImpl implements ReserveService {
                 .sorted(Comparator.comparingLong(ResourceStatDTO::getPassCount).reversed()
                         .thenComparing(ResourceStatDTO::getResourceId))
                 .collect(Collectors.toList());
+    }
+
+    /** 用户统计的流式管道：按申请人分组，统计总提交/通过/驳回 */
+    private List<UserStatDTO> buildUserStatList(List<ReserveRecord> records) {
+        return records.stream()
+                .collect(Collectors.groupingBy(ReserveRecord::getApplicantUsername))
+                .entrySet().stream()
+                .map(entry -> {
+                    List<ReserveRecord> group = entry.getValue();
+                    Map<ReserveStatus, Long> statusCount = countByStatus(group);
+                    return new UserStatDTO(entry.getKey(), group.size(),
+                            statusCount.getOrDefault(ReserveStatus.PASS, 0L),
+                            statusCount.getOrDefault(ReserveStatus.REJECT, 0L));
+                })
+                .sorted(Comparator.comparingLong(UserStatDTO::getTotalApplyCount).reversed()
+                        .thenComparing(UserStatDTO::getApplicantUsername))
+                .collect(Collectors.toList());
+    }
+
+    /** 全局状态汇总：计数后把没出现的状态补 0，保证四行齐全 */
+    private Map<ReserveStatus, Long> buildStatusSummary(List<ReserveRecord> records) {
+        Map<ReserveStatus, Long> counted = countByStatus(records);
+        return Arrays.stream(ReserveStatus.values())
+                .collect(Collectors.toMap(status -> status,
+                        status -> counted.getOrDefault(status, 0L),
+                        (left, right) -> left,
+                        () -> new EnumMap<>(ReserveStatus.class)));
     }
 
     /** 按状态分组计数：groupingBy + counting，替代手动 Map 累加 */

@@ -1,6 +1,7 @@
 package com.example.javaschoolresourcemanagement.service;
 
 import com.example.javaschoolresourcemanagement.common.Result;
+import com.example.javaschoolresourcemanagement.common.annotation.OperationLog;
 import com.example.javaschoolresourcemanagement.entity.ReserveRecord;
 import com.example.javaschoolresourcemanagement.entity.ResourceStatDTO;
 import com.example.javaschoolresourcemanagement.entity.User;
@@ -11,12 +12,21 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 预约业务接口（Model-Service）
+ * <p>
+ * 任务 18：写操作的 {@code @OperationLog} 注解上移到接口方法上，
+ * 实现类与后续套上的装饰器都不需要重复声明注解，切面照样能读到。
+ */
 public interface ReserveService {
+
+    @OperationLog("提交预约申请")
     Result<ReserveRecord> submitReserve(String resourceId, LocalDateTime start, LocalDateTime end,
                                         String remark, User currentUser);
 
     Result<List<ReserveRecord>> queryMyReservations(User currentUser);
 
+    @OperationLog("取消预约")
     Result<Void> cancelReserve(String recordId, User currentUser);
 
     Result<List<ReserveRecord>> queryAllReservations();
@@ -27,9 +37,11 @@ public interface ReserveService {
     Result<List<ReserveRecord>> queryReservationsByCondition(String resourceId, String username, String statusStr);
 
     /** 审核通过：PENDING → PASS，回填审核时间，资源置为 OCCUPIED */
+    @OperationLog("审核预约通过")
     Result<Void> approveReserve(String recordId, User currentUser);
 
     /** 审核驳回：PENDING → REJECT，记录驳回原因与审核时间，资源状态不变 */
+    @OperationLog("审核预约驳回")
     Result<Void> rejectReserve(String recordId, String rejectReason, User currentUser);
 
     // ==================== 任务 14：Stream 高阶统计报表 ====================
