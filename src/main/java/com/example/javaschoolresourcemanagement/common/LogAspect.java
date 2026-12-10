@@ -1,6 +1,7 @@
 package com.example.javaschoolresourcemanagement.common;
 
 import com.example.javaschoolresourcemanagement.common.annotation.OperationLog;
+import com.example.javaschoolresourcemanagement.common.util.ObjectReflectUtil;
 import com.example.javaschoolresourcemanagement.dao.DaoFactory;
 import com.example.javaschoolresourcemanagement.dao.OperationLogDao;
 import com.example.javaschoolresourcemanagement.entity.OperationLogRecord;
@@ -12,7 +13,6 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.time.LocalDateTime;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.Optional;
 import java.util.UUID;
@@ -134,15 +134,29 @@ public final class LogAspect {
         return "未知用户";
     }
 
-    /** 入参序列化：敏感字段（登录/注册的密码）脱敏，集合只记类型与数量 */
+    /**
+     * 入参序列化：任务 16 起统一交给 {@link ObjectReflectUtil#objectToString(Object)} 反射生成，
+     * 不再为每个实体手写拼接；密码参数仍在切面层脱敏。
+     */
     private static String formatArgs(Method method, Object[] args) {
         if (args == null || args.length == 0) {
             return "无";
         }
         String body = IntStream.range(0, args.length)
-                .mapToObj(i -> isPasswordArg(method.getName(), i) ? "******" : describeValue(args[i]))
+                .mapToObj(i -> isPasswordArg(method.getName(), i) ? "******" : describeArg(args[i]))
                 .collect(Collectors.joining(", "));
         return "(" + body + ")";
+    }
+
+    /** 单个入参描述：字符串加引号，其余对象走反射工具 */
+    private static String describeArg(Object arg) {
+        if (arg == null) {
+            return "null";
+        }
+        if (arg instanceof String) {
+            return "'" + arg + "'";
+        }
+        return ObjectReflectUtil.objectToString(arg);
     }
 
     /** 登录、注册方法的第 2 个参数（下标 1）是密码，日志中必须脱敏 */
@@ -150,7 +164,7 @@ public final class LogAspect {
         return index == 1 && ("login".equals(methodName) || "register".equals(methodName));
     }
 
-    /** 结果信息：只记成功标志、提示语与数据概要，避免把含密码的实体整体落盘 */
+    /** 结果信息：只记成功标志、提示语与数据概要，数据部分由反射工具序列化 */
     private static String describeResult(Object returnValue) {
         if (!(returnValue instanceof Result)) {
             return "返回值为空或非 Result 类型";
@@ -160,27 +174,9 @@ public final class LogAspect {
         sb.append("success=").append(result.isSuccess())
                 .append("，msg=").append(result.getMsg());
         if (result.getData() != null) {
-            sb.append("，data=").append(describeValue(result.getData()));
+            sb.append("，data=").append(ObjectReflectUtil.objectToString(result.getData()));
         }
         return sb.toString();
-    }
-
-    /** 通用值描述：实体只取关键标识，集合只取规模，避免日志膨胀与信息泄露 */
-    private static String describeValue(Object value) {
-        if (value == null) {
-            return "null";
-        }
-        if (value instanceof String) {
-            return "'" + value + "'";
-        }
-        if (value instanceof User) {
-            User user = (User) value;
-            return "User{username=" + user.getUsername() + ", role=" + user.getRole() + "}";
-        }
-        if (value instanceof Collection) {
-            return value.getClass().getSimpleName() + "(size=" + ((Collection<?>) value).size() + ")";
-        }
-        return String.valueOf(value);
     }
 
     /** 异常摘要：保留前 3 帧，足够定位问题且不把整份堆栈塞进一行文本 */
