@@ -1,5 +1,6 @@
-package com.example.javaschoolresourcemanagement.dao;
+package com.example.javaschoolresourcemanagement.dao.file;
 
+import com.example.javaschoolresourcemanagement.dao.ReserveDao;
 import com.example.javaschoolresourcemanagement.entity.ReserveRecord;
 import com.example.javaschoolresourcemanagement.utils.ReserveFileUtil;
 
@@ -8,20 +9,20 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * 预约记录 DAO 文件实现（饿汉单例）
+ * 预约记录 DAO 的文件实现（任务 19：原 ReserveDaoFileImpl）
  * <p>
- * 全局唯一实例，构造时一次性把 reserve.txt 加载进内存缓存；
- * 新增 / 修改预约记录后同步写文件并更新缓存。
+ * 饿汉单例，构造时一次性把 reserve.txt 加载进内存缓存；
+ * 新增 / 审核 / 取消后同步写文件并更新缓存。
  */
-public class ReserveDaoFileImpl implements ReserveDao {
+public class FileReserveDao implements ReserveDao {
 
     /** 饿汉式单例：类加载时即创建唯一实例 */
-    private static final ReserveDaoFileImpl INSTANCE = new ReserveDaoFileImpl();
+    private static final FileReserveDao INSTANCE = new FileReserveDao();
 
     private final List<ReserveRecord> cache = new CopyOnWriteArrayList<>();
 
     /** 私有构造，禁止外部 new */
-    private ReserveDaoFileImpl() {
+    private FileReserveDao() {
         cache.addAll(ReserveFileUtil.loadReserveRecords());
     }
 

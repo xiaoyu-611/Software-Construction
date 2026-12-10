@@ -1,5 +1,6 @@
-package com.example.javaschoolresourcemanagement.dao;
+package com.example.javaschoolresourcemanagement.dao.file;
 
+import com.example.javaschoolresourcemanagement.dao.UserDao;
 import com.example.javaschoolresourcemanagement.entity.User;
 import com.example.javaschoolresourcemanagement.utils.FileUtil;
 
@@ -8,20 +9,20 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * 用户 DAO 文件实现（饿汉单例）
+ * 用户 DAO 的文件实现（任务 19：原 UserDaoFileImpl，重命名为 FileUserDao，语义更贴合「文件方案」）
  * <p>
- * 全局唯一实例，构造时一次性把 user.txt 加载进内存缓存；新增用户时同时写文件与缓存，
- * 避免多处 new 造成的重复读取与数据不一致。
+ * 饿汉单例，构造时一次性把 user.txt 加载进内存缓存；新增用户时同时写文件与缓存。
+ * 任务 17 起缓存为写时复制列表、读写方法加锁，多线程并发提交不会抛并发修改异常。
  */
-public class UserDaoFileImpl implements UserDao {
+public class FileUserDao implements UserDao {
 
     /** 饿汉式单例：类加载时即创建唯一实例 */
-    private static final UserDaoFileImpl INSTANCE = new UserDaoFileImpl();
+    private static final FileUserDao INSTANCE = new FileUserDao();
 
     private final List<User> cache = new CopyOnWriteArrayList<>();
 
     /** 私有构造，禁止外部 new */
-    private UserDaoFileImpl() {
+    private FileUserDao() {
         cache.addAll(FileUtil.loadUsers());
     }
 
