@@ -1,8 +1,8 @@
 package com.example.javaschoolresourcemanagement.utils;
 
 import com.example.javaschoolresourcemanagement.entity.ReserveRecord;
-import com.example.javaschoolresourcemanagement.entity.ReserveStatus;
-import com.example.javaschoolresourcemanagement.exception.BusinessException;
+import com.example.javaschoolresourcemanagement.enums.ReserveStatus;
+import com.example.javaschoolresourcemanagement.common.BusinessException;
 
 import java.io.*;
 import java.time.LocalDateTime;
@@ -22,12 +22,11 @@ public class ReserveFileUtil {
     public static List<ReserveRecord> loadReserveRecords() {
         List<ReserveRecord> list = new ArrayList<>();
         File file = new File(FILE_NAME);
-        if (!file.exists()) return list;
-
+        if(!file.exists()) return list;
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             String line;
             while ((line = reader.readLine()) != null) {
-                if (line.trim().isEmpty()) continue;
+                if(line.trim().isEmpty()) continue;
                 ReserveRecord r = parseRecord(line);
                 if (r != null) list.add(r);
             }

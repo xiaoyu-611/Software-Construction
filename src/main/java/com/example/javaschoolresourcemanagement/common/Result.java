@@ -1,7 +1,7 @@
-package com.example.javaschoolresourcemanagement.entity;
+package com.example.javaschoolresourcemanagement.common;
 
 /**
- * 统一业务操作返回结果封装
+ * 统一业务操作返回结果封装（MVC 各层之间传递结果的载体）
  * @param <T> 业务数据类型
  */
 public class Result<T> {
@@ -40,7 +40,7 @@ public class Result<T> {
 
     @Override
     public String toString() {
-        return "entity.Result{" +
+        return "common.Result{" +
                 "success=" + success +
                 ", msg='" + msg + '\'' +
                 ", data=" + data +

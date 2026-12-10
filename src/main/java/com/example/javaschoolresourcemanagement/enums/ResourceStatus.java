@@ -1,4 +1,4 @@
-package com.example.javaschoolresourcemanagement.entity;
+package com.example.javaschoolresourcemanagement.enums;
 
 /**
  * 资源状态枚举

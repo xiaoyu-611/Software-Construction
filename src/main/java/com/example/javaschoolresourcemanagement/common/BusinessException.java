@@ -1,8 +1,8 @@
-package com.example.javaschoolresourcemanagement.exception;
+package com.example.javaschoolresourcemanagement.common;
 
 /**
  * 业务异常基类
- * 所有自定义业务异常均继承此类，统一在表现层捕获处理
+ * 所有自定义业务异常均继承此类，统一在 Controller 层捕获并包装为 Result
  */
 public class BusinessException extends RuntimeException {
 

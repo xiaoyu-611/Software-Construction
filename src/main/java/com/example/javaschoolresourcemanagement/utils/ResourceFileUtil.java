@@ -1,8 +1,8 @@
 package com.example.javaschoolresourcemanagement.utils;
 
 import com.example.javaschoolresourcemanagement.entity.CampusResource;
-import com.example.javaschoolresourcemanagement.entity.ResourceStatus;
-import com.example.javaschoolresourcemanagement.exception.BusinessException;
+import com.example.javaschoolresourcemanagement.enums.ResourceStatus;
+import com.example.javaschoolresourcemanagement.common.BusinessException;
 
 import java.io.*;
 import java.util.ArrayList;

@@ -1,15 +1,15 @@
 package com.example.javaschoolresourcemanagement.service;
 
+import com.example.javaschoolresourcemanagement.common.BusinessException;
+import com.example.javaschoolresourcemanagement.common.Result;
 import com.example.javaschoolresourcemanagement.dao.DaoFactory;
 import com.example.javaschoolresourcemanagement.dao.ReserveDao;
 import com.example.javaschoolresourcemanagement.dao.ResourceDao;
 import com.example.javaschoolresourcemanagement.entity.CampusResource;
 import com.example.javaschoolresourcemanagement.entity.ReserveRecord;
-import com.example.javaschoolresourcemanagement.entity.ReserveStatus;
-import com.example.javaschoolresourcemanagement.entity.ResourceStatus;
-import com.example.javaschoolresourcemanagement.entity.Result;
 import com.example.javaschoolresourcemanagement.entity.User;
-import com.example.javaschoolresourcemanagement.exception.BusinessException;
+import com.example.javaschoolresourcemanagement.enums.ReserveStatus;
+import com.example.javaschoolresourcemanagement.enums.ResourceStatus;
 
 import java.util.ArrayList;
 import java.util.Comparator;

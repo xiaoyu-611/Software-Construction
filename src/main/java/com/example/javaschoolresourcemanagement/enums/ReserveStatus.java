@@ -1,4 +1,4 @@
-package com.example.javaschoolresourcemanagement.entity;
+package com.example.javaschoolresourcemanagement.enums;
 
 /**
  * 预约状态枚举（固定 4 种合法状态，禁止自由字符串）

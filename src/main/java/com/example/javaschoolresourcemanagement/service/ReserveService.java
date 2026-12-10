@@ -1,7 +1,7 @@
 package com.example.javaschoolresourcemanagement.service;
 
+import com.example.javaschoolresourcemanagement.common.Result;
 import com.example.javaschoolresourcemanagement.entity.ReserveRecord;
-import com.example.javaschoolresourcemanagement.entity.Result;
 import com.example.javaschoolresourcemanagement.entity.User;
 
 import java.time.LocalDateTime;

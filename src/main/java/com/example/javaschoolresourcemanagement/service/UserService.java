@@ -1,6 +1,6 @@
 package com.example.javaschoolresourcemanagement.service;
 
-import com.example.javaschoolresourcemanagement.entity.Result;
+import com.example.javaschoolresourcemanagement.common.Result;
 import com.example.javaschoolresourcemanagement.entity.User;
 
 public interface UserService {

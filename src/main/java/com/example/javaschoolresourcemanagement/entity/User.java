@@ -5,7 +5,8 @@ import java.time.LocalDateTime;
 public class User {
     private String username;
     private String password;
-    private String role; //admin / student
+    private String role;
+    //admin / student
     private LocalDateTime registerTime;
 
     //无参

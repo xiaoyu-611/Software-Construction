@@ -1,5 +1,7 @@
 package com.example.javaschoolresourcemanagement.entity;
 
+import com.example.javaschoolresourcemanagement.enums.ReserveStatus;
+
 import java.time.LocalDateTime;
 
 public class ReserveRecord {

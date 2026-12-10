@@ -1,0 +1,65 @@
+package com.example.javaschoolresourcemanagement.controller;
+
+import com.example.javaschoolresourcemanagement.common.BusinessException;
+import com.example.javaschoolresourcemanagement.common.Result;
+import com.example.javaschoolresourcemanagement.entity.User;
+import com.example.javaschoolresourcemanagement.service.UserService;
+import com.example.javaschoolresourcemanagement.service.UserServiceImpl;
+
+/**
+ * 用户控制器（MVC-Controller）
+ * <p>
+ * 职责：接收 MainView 传入的账号密码，做简单的非空校验后转发给 UserService，
+ * 并把 Service 返回的 Result 原样回传给 View；不处理菜单与打印。
+ */
+public class UserController {
+
+    /** 通过单例入口获取业务服务，Controller 不关心实例创建过程 */
+    private final UserService userService = UserServiceImpl.getInstance();
+
+    /**
+     * 登录：View → Controller → Service → Dao
+     */
+    public Result<User> login(String username, String password) {
+        try {
+            if (isBlank(username)) {
+                return Result.fail("账号不能为空！");
+            }
+            if (password == null || password.isEmpty()) {
+                return Result.fail("密码不能为空！");
+            }
+            return userService.login(username.trim(), password);
+        } catch (BusinessException e) {
+            return Result.fail(e.getMessage());
+        }
+    }
+
+    /**
+     * 注册：View → Controller → Service → Dao
+     */
+    public Result<User> register(String username, String password) {
+        try {
+            if (isBlank(username)) {
+                return Result.fail("账号不能为空！");
+            }
+            if (password == null || password.length() < 6) {
+                return Result.fail("密码长度不能小于6位！");
+            }
+            return userService.register(username.trim(), password);
+        } catch (BusinessException e) {
+            return Result.fail(e.getMessage());
+        }
+    }
+
+    /**
+     * 判断登录用户是否为管理员，用于 MainView 选择进入哪个菜单视图。
+     * 角色判定属于业务规则，放在 Controller，View 不做业务判断。
+     */
+    public boolean isAdmin(User user) {
+        return user != null && "admin".equals(user.getRole());
+    }
+
+    private boolean isBlank(String text) {
+        return text == null || text.trim().isEmpty();
+    }
+}

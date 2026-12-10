@@ -24,7 +24,8 @@ public class FileUtil {
         List<User> users = new ArrayList<>();
         File file = new File(USER_FILE);
         if (!file.exists()) {
-            return users;  // 文件不存在直接返回空列表
+            return users;
+            // 文件不存在直接返回空列表
         }
 
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
@@ -81,7 +82,8 @@ public class FileUtil {
      * 如果格式错误或解析失败，返回 null（由调用方决定是否跳过）
      */
     private static User parseUser(String line) {
-        String[] parts = line.split("\\|");  // 注意转义
+        String[] parts = line.split("\\|");
+        // 注意转义
         if (parts.length != 4) {
             return null;
         }
@@ -89,7 +91,8 @@ public class FileUtil {
             String username = parts[0];
             String password = parts[1];
             String role = parts[2];
-            LocalDateTime registerTime = LocalDateTime.parse(parts[3]);  // ISO-8601 格式解析
+            LocalDateTime registerTime = LocalDateTime.parse(parts[3]);
+            // ISO-8601 格式解析
             return new User(username, password, role, registerTime);
         } catch (Exception e) {
             System.err.println("解析用户数据失败，忽略该行：" + line);

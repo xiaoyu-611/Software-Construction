@@ -1,8 +1,8 @@
 package com.example.javaschoolresourcemanagement.service;
 
+import com.example.javaschoolresourcemanagement.common.Result;
 import com.example.javaschoolresourcemanagement.dao.DaoFactory;
 import com.example.javaschoolresourcemanagement.dao.UserDao;
-import com.example.javaschoolresourcemanagement.entity.Result;
 import com.example.javaschoolresourcemanagement.entity.User;
 
 import java.time.LocalDateTime;

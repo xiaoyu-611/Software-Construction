@@ -1,15 +1,23 @@
 package com.example.javaschoolresourcemanagement.entity;
 
+import com.example.javaschoolresourcemanagement.enums.ResourceStatus;
+
 /**
  * 校园资源实体类，仅承载数据，无业务逻辑
  */
 public class CampusResource {
-    private String id;          // 资源唯一编号
-    private String name;        // 资源名称
-    private String type;        // 资源类型（教室/实验室/设备/场地）
-    private ResourceStatus status;  // 资源状态
-    private String location;    // 位置描述
-    private String description; // 简要描述
+    private String id;
+    // 资源唯一编号
+    private String name;
+    // 资源名称
+    private String type;
+    // 资源类型（教室/实验室/设备/场地）
+    private ResourceStatus status;
+    // 资源状态
+    private String location;
+    // 位置描述
+    private String description;
+    // 简要描述
 
     public CampusResource() {
     }
