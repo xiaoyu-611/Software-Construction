@@ -3,13 +3,17 @@ package com.example.javaschoolresourcemanagement.controller;
 import com.example.javaschoolresourcemanagement.common.BusinessException;
 import com.example.javaschoolresourcemanagement.common.Result;
 import com.example.javaschoolresourcemanagement.entity.ReserveRecord;
+import com.example.javaschoolresourcemanagement.entity.ResourceStatDTO;
 import com.example.javaschoolresourcemanagement.entity.User;
+import com.example.javaschoolresourcemanagement.entity.UserStatDTO;
+import com.example.javaschoolresourcemanagement.enums.ReserveStatus;
 import com.example.javaschoolresourcemanagement.service.ReserveService;
 import com.example.javaschoolresourcemanagement.service.ReserveServiceImpl;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 预约控制器（MVC-Controller）
@@ -133,6 +137,53 @@ public class ReserveController {
             return LocalDateTime.parse(text.trim());
         } catch (DateTimeParseException e) {
             return null;
+        }
+    }
+
+    // ==================== 任务 14：统计报表 ====================
+
+    /** 统计 1：资源预约统计报表 */
+    public Result<List<ResourceStatDTO>> statByResource() {
+        try {
+            return reserveService.statByResource();
+        } catch (BusinessException e) {
+            return Result.fail(e.getMessage());
+        }
+    }
+
+    /** 统计 2：热门资源 TOP 排行，条数由 View 以文本传入，这里做格式校验 */
+    public Result<List<ResourceStatDTO>> topHotResources(String topNText) {
+        try {
+            if (isBlank(topNText)) {
+                return Result.fail("展示条数不能为空！");
+            }
+            int topN;
+            try {
+                topN = Integer.parseInt(topNText.trim());
+            } catch (NumberFormatException e) {
+                return Result.fail("展示条数必须是整数！");
+            }
+            return reserveService.topHotResources(topN);
+        } catch (BusinessException e) {
+            return Result.fail(e.getMessage());
+        }
+    }
+
+    /** 统计 3：用户预约统计报表 */
+    public Result<List<UserStatDTO>> statByUser() {
+        try {
+            return reserveService.statByUser();
+        } catch (BusinessException e) {
+            return Result.fail(e.getMessage());
+        }
+    }
+
+    /** 统计 4：全局预约状态汇总 */
+    public Result<Map<ReserveStatus, Long>> statusSummary() {
+        try {
+            return reserveService.statusSummary();
+        } catch (BusinessException e) {
+            return Result.fail(e.getMessage());
         }
     }
 

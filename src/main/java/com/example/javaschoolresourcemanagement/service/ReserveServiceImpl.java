@@ -7,7 +7,9 @@ import com.example.javaschoolresourcemanagement.dao.ReserveDao;
 import com.example.javaschoolresourcemanagement.dao.ResourceDao;
 import com.example.javaschoolresourcemanagement.entity.CampusResource;
 import com.example.javaschoolresourcemanagement.entity.ReserveRecord;
+import com.example.javaschoolresourcemanagement.entity.ResourceStatDTO;
 import com.example.javaschoolresourcemanagement.entity.User;
+import com.example.javaschoolresourcemanagement.entity.UserStatDTO;
 import com.example.javaschoolresourcemanagement.enums.ReserveStatus;
 import com.example.javaschoolresourcemanagement.enums.ResourceStatus;
 import com.example.javaschoolresourcemanagement.exception.IllegalReserveStatusException;
@@ -17,8 +19,11 @@ import com.example.javaschoolresourcemanagement.exception.ResourceOccupiedExcept
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -321,5 +326,141 @@ public class ReserveServiceImpl implements ReserveService {
         } catch (BusinessException e) {
             return Result.fail(e.getMessage());
         }
+    }
+
+    // ==================================================================
+    // 任务 14：Stream 高阶 API 统计（不使用 for 循环手动计数、不手动累加 Map）
+    // ==================================================================
+
+    /**
+     * 统计 1：按资源分组统计预约数据
+     * <p>
+     * 分组 → 各状态计数 → 计算通过率 → 组装 DTO → 按通过数降序。
+     */
+    @Override
+    public Result<List<ResourceStatDTO>> statByResource() {
+        try {
+            refresh();
+            if (reserveRecordList.isEmpty()) {
+                throw new BusinessException("暂无预约记录，无法生成资源统计报表。");
+            }
+            List<ResourceStatDTO> statList = buildResourceStatList();
+            return Result.success("统计完成：共 " + statList.size() + " 个资源产生过预约", statList);
+        } catch (BusinessException e) {
+            return Result.fail(e.getMessage());
+        }
+    }
+
+    /**
+     * 统计 2：资源热度排行 TopN
+     * <p>
+     * 热度定义：审核通过预约次数越高越热门；结果已按通过数降序，再 limit(n) 截断。
+     */
+    @Override
+    public Result<List<ResourceStatDTO>> topHotResources(int topN) {
+        try {
+            refresh();
+            if (topN <= 0) {
+                throw new BusinessException("展示条数必须大于 0！");
+            }
+            if (reserveRecordList.isEmpty()) {
+                throw new BusinessException("暂无预约记录，无法生成热度排行。");
+            }
+            List<ResourceStatDTO> sorted = buildResourceStatList();
+            List<ResourceStatDTO> top = sorted.stream()
+                    .limit(Math.min(topN, sorted.size()))
+                    .collect(Collectors.toList());
+            return Result.success("热门资源 TOP " + top.size() + "（按审核通过次数降序）", top);
+        } catch (BusinessException e) {
+            return Result.fail(e.getMessage());
+        }
+    }
+
+    /**
+     * 统计 3：按申请人分组统计个人预约情况
+     */
+    @Override
+    public Result<List<UserStatDTO>> statByUser() {
+        try {
+            refresh();
+            if (reserveRecordList.isEmpty()) {
+                throw new BusinessException("暂无预约记录，无法生成用户统计报表。");
+            }
+            List<UserStatDTO> userStats = reserveRecordList.stream()
+                    .collect(Collectors.groupingBy(ReserveRecord::getApplicantUsername))
+                    .entrySet().stream()
+                    .map(entry -> {
+                        List<ReserveRecord> records = entry.getValue();
+                        Map<ReserveStatus, Long> statusCount = countByStatus(records);
+                        return new UserStatDTO(entry.getKey(), records.size(),
+                                statusCount.getOrDefault(ReserveStatus.PASS, 0L),
+                                statusCount.getOrDefault(ReserveStatus.REJECT, 0L));
+                    })
+                    .sorted(Comparator.comparingLong(UserStatDTO::getTotalApplyCount).reversed()
+                            .thenComparing(UserStatDTO::getApplicantUsername))
+                    .collect(Collectors.toList());
+            return Result.success("统计完成：共 " + userStats.size() + " 位用户提交过预约", userStats);
+        } catch (BusinessException e) {
+            return Result.fail(e.getMessage());
+        }
+    }
+
+    /**
+     * 统计 4：全局预约状态汇总
+     * <p>
+     * groupingBy + counting 得到各状态数量；再用一次流把没有出现的状态补 0，
+     * 保证报表四行齐全（全程无 for 循环累加）。
+     */
+    @Override
+    public Result<Map<ReserveStatus, Long>> statusSummary() {
+        try {
+            refresh();
+            if (reserveRecordList.isEmpty()) {
+                throw new BusinessException("暂无预约记录，无法生成状态汇总。");
+            }
+            Map<ReserveStatus, Long> counted = countByStatus(reserveRecordList);
+            Map<ReserveStatus, Long> summary = Arrays.stream(ReserveStatus.values())
+                    .collect(Collectors.toMap(status -> status,
+                            status -> counted.getOrDefault(status, 0L),
+                            (left, right) -> left,
+                            () -> new EnumMap<>(ReserveStatus.class)));
+            return Result.success("统计完成：共 " + reserveRecordList.size() + " 条预约记录", summary);
+        } catch (BusinessException e) {
+            return Result.fail(e.getMessage());
+        }
+    }
+
+    /**
+     * 资源统计的流式管道：供「资源报表」与「热度排行」共用，避免重复聚合逻辑。
+     * 分组 → 状态计数 → 通过率 → 查资源名（缺失填「资源已删除」）→ 按通过数降序。
+     */
+    private List<ResourceStatDTO> buildResourceStatList() {
+        Map<String, String> resourceNameMap = resourceList.stream()
+                .collect(Collectors.toMap(CampusResource::getId, CampusResource::getName, (a, b) -> a));
+
+        return reserveRecordList.stream()
+                .collect(Collectors.groupingBy(ReserveRecord::getResourceId))
+                .entrySet().stream()
+                .map(entry -> {
+                    String resourceId = entry.getKey();
+                    List<ReserveRecord> records = entry.getValue();
+                    long total = records.size();
+                    Map<ReserveStatus, Long> statusCount = countByStatus(records);
+                    long pass = statusCount.getOrDefault(ReserveStatus.PASS, 0L);
+                    long reject = statusCount.getOrDefault(ReserveStatus.REJECT, 0L);
+                    long cancel = statusCount.getOrDefault(ReserveStatus.CANCEL, 0L);
+                    double rate = total == 0 ? 0.0 : (double) pass / total;
+                    String resourceName = resourceNameMap.getOrDefault(resourceId, "资源已删除");
+                    return new ResourceStatDTO(resourceId, resourceName, total, pass, reject, cancel, rate);
+                })
+                .sorted(Comparator.comparingLong(ResourceStatDTO::getPassCount).reversed()
+                        .thenComparing(ResourceStatDTO::getResourceId))
+                .collect(Collectors.toList());
+    }
+
+    /** 按状态分组计数：groupingBy + counting，替代手动 Map 累加 */
+    private Map<ReserveStatus, Long> countByStatus(List<ReserveRecord> records) {
+        return records.stream()
+                .collect(Collectors.groupingBy(ReserveRecord::getStatus, Collectors.counting()));
     }
 }

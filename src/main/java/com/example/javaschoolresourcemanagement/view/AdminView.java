@@ -5,9 +5,13 @@ import com.example.javaschoolresourcemanagement.controller.ReserveController;
 import com.example.javaschoolresourcemanagement.controller.ResourceController;
 import com.example.javaschoolresourcemanagement.entity.CampusResource;
 import com.example.javaschoolresourcemanagement.entity.ReserveRecord;
+import com.example.javaschoolresourcemanagement.entity.ResourceStatDTO;
 import com.example.javaschoolresourcemanagement.entity.User;
+import com.example.javaschoolresourcemanagement.entity.UserStatDTO;
+import com.example.javaschoolresourcemanagement.enums.ReserveStatus;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 管理员视图（MVC-View）
@@ -50,6 +54,10 @@ public class AdminView {
                 case 8: doApprove(); break;
                 case 9: doReject(); break;
                 case 10: doQueryByCondition(); break;
+                case 11: doResourceStat(); break;
+                case 12: doHotRank(); break;
+                case 13: doUserStat(); break;
+                case 14: doStatusSummary(); break;
                 default: ConsolePrinter.println("无效选项！");
             }
         }
@@ -67,6 +75,10 @@ public class AdminView {
         ConsolePrinter.println("8. 审核通过");
         ConsolePrinter.println("9. 审核驳回");
         ConsolePrinter.println("10. 按条件查询预约");
+        ConsolePrinter.println("11. 资源预约统计报表");
+        ConsolePrinter.println("12. 热门资源 TOP 排行");
+        ConsolePrinter.println("13. 全部用户预约统计");
+        ConsolePrinter.println("14. 全局预约状态汇总");
         ConsolePrinter.println("0. 返回主菜单");
     }
 
@@ -162,6 +174,49 @@ public class AdminView {
                 reserveController.queryByCondition(resourceId, username, statusStr);
         if (result.isSuccess()) {
             ConsolePrinter.printReserveList(result.getData());
+        } else {
+            ConsolePrinter.println(result.getMsg());
+        }
+    }
+
+    // ==================== 任务 14：统计报表（View 只负责展示） ====================
+
+    private void doResourceStat() {
+        Result<List<ResourceStatDTO>> result = reserveController.statByResource();
+        if (result.isSuccess()) {
+            ConsolePrinter.println(result.getMsg());
+            ConsolePrinter.printResourceStatList(result.getData());
+        } else {
+            ConsolePrinter.println(result.getMsg());
+        }
+    }
+
+    private void doHotRank() {
+        String topNText = reader.readLine("请输入要展示的条数（例如 5）：");
+        Result<List<ResourceStatDTO>> result = reserveController.topHotResources(topNText);
+        if (result.isSuccess()) {
+            ConsolePrinter.println(result.getMsg());
+            ConsolePrinter.printResourceStatList(result.getData());
+        } else {
+            ConsolePrinter.println(result.getMsg());
+        }
+    }
+
+    private void doUserStat() {
+        Result<List<UserStatDTO>> result = reserveController.statByUser();
+        if (result.isSuccess()) {
+            ConsolePrinter.println(result.getMsg());
+            ConsolePrinter.printUserStatList(result.getData());
+        } else {
+            ConsolePrinter.println(result.getMsg());
+        }
+    }
+
+    private void doStatusSummary() {
+        Result<Map<ReserveStatus, Long>> result = reserveController.statusSummary();
+        if (result.isSuccess()) {
+            ConsolePrinter.println(result.getMsg());
+            ConsolePrinter.printStatusSummary(result.getData());
         } else {
             ConsolePrinter.println(result.getMsg());
         }

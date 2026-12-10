@@ -3,8 +3,12 @@ package com.example.javaschoolresourcemanagement.view;
 import com.example.javaschoolresourcemanagement.common.Result;
 import com.example.javaschoolresourcemanagement.entity.CampusResource;
 import com.example.javaschoolresourcemanagement.entity.ReserveRecord;
+import com.example.javaschoolresourcemanagement.entity.ResourceStatDTO;
+import com.example.javaschoolresourcemanagement.entity.UserStatDTO;
+import com.example.javaschoolresourcemanagement.enums.ReserveStatus;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 控制台输出组件（View 层内部工具）
@@ -78,5 +82,56 @@ public final class ConsolePrinter {
             }
             System.out.println(sb);
         }
+    }
+
+    // ==================== 任务 14：统计报表打印 ====================
+
+    /** 打印资源预约统计报表 */
+    public static void printResourceStatList(List<ResourceStatDTO> list) {
+        if (list == null || list.isEmpty()) {
+            System.out.println("暂无数据");
+            return;
+        }
+        System.out.printf("%-40s %-15s %-8s %-8s %-8s %-8s %-9s%n",
+                "资源ID", "资源名称", "总申请", "通过", "驳回", "取消", "通过率");
+        System.out.println("--------------------------------------------------------------------------------------------------------");
+        for (ResourceStatDTO s : list) {
+            System.out.printf("%-40s %-15s %-8d %-8d %-8d %-8d %-9s%n",
+                    s.getResourceId(), s.getResourceName(), s.getTotalApplyCount(),
+                    s.getPassCount(), s.getRejectCount(), s.getCancelCount(),
+                    formatRate(s.getPassRate()));
+        }
+    }
+
+    /** 打印用户预约统计报表 */
+    public static void printUserStatList(List<UserStatDTO> list) {
+        if (list == null || list.isEmpty()) {
+            System.out.println("暂无数据");
+            return;
+        }
+        System.out.printf("%-20s %-10s %-10s %-10s%n", "申请人", "总提交", "通过", "驳回");
+        System.out.println("--------------------------------------------------------");
+        for (UserStatDTO s : list) {
+            System.out.printf("%-20s %-10d %-10d %-10d%n",
+                    s.getApplicantUsername(), s.getTotalApplyCount(),
+                    s.getPassCount(), s.getRejectCount());
+        }
+    }
+
+    /** 打印全局预约状态汇总；summary 为 EnumMap，遍历顺序与枚举声明顺序一致 */
+    public static void printStatusSummary(Map<ReserveStatus, Long> summary) {
+        if (summary == null || summary.isEmpty()) {
+            System.out.println("暂无数据");
+            return;
+        }
+        System.out.printf("%-12s %-10s%n", "状态", "预约数量");
+        System.out.println("------------------------");
+        summary.forEach((status, count) ->
+                System.out.printf("%-12s %-10d%n", status.getLabel(), count));
+    }
+
+    /** 通过率显示为百分比，保留 1 位小数 */
+    private static String formatRate(double rate) {
+        return String.format("%.1f%%", rate * 100);
     }
 }
