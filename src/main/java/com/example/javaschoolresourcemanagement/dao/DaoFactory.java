@@ -27,4 +27,9 @@ public class DaoFactory {
     public static ReserveDao getReserveRecordDao() {
         return ReserveDaoFileImpl.getInstance();
     }
+
+    /** 操作日志 DAO（OperationLogDaoFileImpl 单例，任务 15） */
+    public static OperationLogDao getOperationLogDao() {
+        return OperationLogDaoFileImpl.getInstance();
+    }
 }

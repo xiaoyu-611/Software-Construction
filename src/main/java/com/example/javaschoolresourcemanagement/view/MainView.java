@@ -1,6 +1,7 @@
 package com.example.javaschoolresourcemanagement.view;
 
 import com.example.javaschoolresourcemanagement.common.Result;
+import com.example.javaschoolresourcemanagement.controller.OperationLogController;
 import com.example.javaschoolresourcemanagement.controller.ReserveController;
 import com.example.javaschoolresourcemanagement.controller.ResourceController;
 import com.example.javaschoolresourcemanagement.controller.UserController;
@@ -21,12 +22,15 @@ public class MainView {
     private final UserController userController;
     private final ResourceController resourceController;
     private final ReserveController reserveController;
+    /** 任务 15：操作日志查询控制器（仅管理员菜单使用） */
+    private final OperationLogController operationLogController;
 
     public MainView(Scanner scanner) {
         this.reader = new ConsoleReader(scanner);
         this.userController = new UserController();
         this.resourceController = new ResourceController();
         this.reserveController = new ReserveController();
+        this.operationLogController = new OperationLogController();
     }
 
     /** 视图入口：程序主循环 */
@@ -73,7 +77,8 @@ public class MainView {
         ConsolePrinter.println("登录成功！欢迎 " + currentUser.getUsername());
 
         if (userController.isAdmin(currentUser)) {
-            new AdminView(reader, resourceController, reserveController, currentUser).start();
+            new AdminView(reader, resourceController, reserveController,
+                    operationLogController, currentUser).start();
         } else {
             new StudentView(reader, resourceController, reserveController, currentUser).start();
         }

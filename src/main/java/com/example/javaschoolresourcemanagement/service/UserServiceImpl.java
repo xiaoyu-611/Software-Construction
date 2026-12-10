@@ -1,6 +1,7 @@
 package com.example.javaschoolresourcemanagement.service;
 
 import com.example.javaschoolresourcemanagement.common.Result;
+import com.example.javaschoolresourcemanagement.common.annotation.OperationLog;
 import com.example.javaschoolresourcemanagement.dao.DaoFactory;
 import com.example.javaschoolresourcemanagement.dao.UserDao;
 import com.example.javaschoolresourcemanagement.entity.User;
@@ -26,6 +27,7 @@ public class UserServiceImpl implements UserService {
         return INSTANCE;
     }
 
+    @OperationLog("用户登录")
     @Override
     public Result<User> login(String username, String password) {
         if (username == null || username.trim().isEmpty()) {
@@ -45,6 +47,7 @@ public class UserServiceImpl implements UserService {
         return Result.fail("用户不存在！");
     }
 
+    @OperationLog("用户注册")
     @Override
     public Result<User> register(String username, String password) {
         if (username == null || username.trim().isEmpty()) {

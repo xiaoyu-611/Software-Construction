@@ -2,6 +2,7 @@ package com.example.javaschoolresourcemanagement.service;
 
 import com.example.javaschoolresourcemanagement.common.BusinessException;
 import com.example.javaschoolresourcemanagement.common.Result;
+import com.example.javaschoolresourcemanagement.common.annotation.OperationLog;
 import com.example.javaschoolresourcemanagement.dao.DaoFactory;
 import com.example.javaschoolresourcemanagement.dao.ReserveDao;
 import com.example.javaschoolresourcemanagement.dao.ResourceDao;
@@ -51,6 +52,7 @@ public class ResourceServiceImpl implements ResourceService {
         }
     }
 
+    @OperationLog("新增校园资源")
     @Override
     public Result<CampusResource> addResource(String name, String type, String location,
                                               String description, User currentUser) {
@@ -111,6 +113,7 @@ public class ResourceServiceImpl implements ResourceService {
                 .orElse(Result.fail("未找到该ID对应的资源！"));
     }
 
+    @OperationLog("修改校园资源")
     @Override
     public Result<Void> updateResource(String id, String name, String type, String location,
                                        String description, String statusStr, User currentUser) {
@@ -144,6 +147,7 @@ public class ResourceServiceImpl implements ResourceService {
         }
     }
 
+    @OperationLog("删除校园资源")
     @Override
     public Result<Void> deleteResource(String id, User currentUser) {
         try {

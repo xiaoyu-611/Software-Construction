@@ -1,6 +1,7 @@
 package com.example.javaschoolresourcemanagement.controller;
 
 import com.example.javaschoolresourcemanagement.common.BusinessException;
+import com.example.javaschoolresourcemanagement.common.LogAspect;
 import com.example.javaschoolresourcemanagement.common.Result;
 import com.example.javaschoolresourcemanagement.entity.CampusResource;
 import com.example.javaschoolresourcemanagement.entity.User;
@@ -27,8 +28,9 @@ public class ResourceController {
             if (isBlank(name)) {
                 return Result.fail("资源名称不能为空！");
             }
-            return resourceService.addResource(name.trim(), type.trim(), location.trim(),
-                    description.trim(), currentUser);
+            return LogAspect.invoke(resourceService, "addResource",
+                    new Object[]{name.trim(), type.trim(), location.trim(), description.trim(), currentUser},
+                    currentUser);
         } catch (BusinessException e) {
             return Result.fail(e.getMessage());
         }
@@ -71,8 +73,9 @@ public class ResourceController {
             if (isBlank(id)) {
                 return Result.fail("资源ID不能为空！");
             }
-            return resourceService.updateResource(id.trim(), name, type, location,
-                    description, statusStr, currentUser);
+            return LogAspect.invoke(resourceService, "updateResource",
+                    new Object[]{id.trim(), name, type, location, description, statusStr, currentUser},
+                    currentUser);
         } catch (BusinessException e) {
             return Result.fail(e.getMessage());
         }
@@ -84,7 +87,8 @@ public class ResourceController {
             if (isBlank(id)) {
                 return Result.fail("资源ID不能为空！");
             }
-            return resourceService.deleteResource(id.trim(), currentUser);
+            return LogAspect.invoke(resourceService, "deleteResource",
+                    new Object[]{id.trim(), currentUser}, currentUser);
         } catch (BusinessException e) {
             return Result.fail(e.getMessage());
         }

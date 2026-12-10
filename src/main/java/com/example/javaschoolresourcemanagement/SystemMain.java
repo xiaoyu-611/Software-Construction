@@ -14,10 +14,12 @@ import java.util.Scanner;
 public class SystemMain {
 
     public static void main(String[] args) {
-        // 启动时一次性加载三份磁盘数据（DAO 饿汉单例，由 DaoFactory 统一提供）
+        // 启动时一次性加载磁盘数据（DAO 饿汉单例，由 DaoFactory 统一提供）
         DaoFactory.getUserDao();
         DaoFactory.getResourceDao();
         DaoFactory.getReserveRecordDao();
+        // 任务 15：把 operation_log.txt 的历史日志读入内存，保证重启后日志仍可查询
+        DaoFactory.getOperationLogDao();
 
         // 启动主视图
         new MainView(new Scanner(System.in)).start();

@@ -1,9 +1,11 @@
 package com.example.javaschoolresourcemanagement.view;
 
 import com.example.javaschoolresourcemanagement.common.Result;
+import com.example.javaschoolresourcemanagement.controller.OperationLogController;
 import com.example.javaschoolresourcemanagement.controller.ReserveController;
 import com.example.javaschoolresourcemanagement.controller.ResourceController;
 import com.example.javaschoolresourcemanagement.entity.CampusResource;
+import com.example.javaschoolresourcemanagement.entity.OperationLogRecord;
 import com.example.javaschoolresourcemanagement.entity.ReserveRecord;
 import com.example.javaschoolresourcemanagement.entity.ResourceStatDTO;
 import com.example.javaschoolresourcemanagement.entity.User;
@@ -24,14 +26,18 @@ public class AdminView {
     private final ConsoleReader reader;
     private final ResourceController resourceController;
     private final ReserveController reserveController;
+    /** 任务 15：操作日志查询控制器 */
+    private final OperationLogController operationLogController;
     /** 当前登录管理员，仅作为参数透传给 Controller */
     private final User currentUser;
 
     public AdminView(ConsoleReader reader, ResourceController resourceController,
-                     ReserveController reserveController, User currentUser) {
+                     ReserveController reserveController, OperationLogController operationLogController,
+                     User currentUser) {
         this.reader = reader;
         this.resourceController = resourceController;
         this.reserveController = reserveController;
+        this.operationLogController = operationLogController;
         this.currentUser = currentUser;
     }
 
@@ -58,6 +64,8 @@ public class AdminView {
                 case 12: doHotRank(); break;
                 case 13: doUserStat(); break;
                 case 14: doStatusSummary(); break;
+                case 15: doQueryAllLogs(); break;
+                case 16: doQueryLogsByUser(); break;
                 default: ConsolePrinter.println("无效选项！");
             }
         }
@@ -79,6 +87,8 @@ public class AdminView {
         ConsolePrinter.println("12. 热门资源 TOP 排行");
         ConsolePrinter.println("13. 全部用户预约统计");
         ConsolePrinter.println("14. 全局预约状态汇总");
+        ConsolePrinter.println("15. 查询全部操作日志（按时间倒序）");
+        ConsolePrinter.println("16. 按用户名查询操作日志");
         ConsolePrinter.println("0. 返回主菜单");
     }
 
@@ -217,6 +227,29 @@ public class AdminView {
         if (result.isSuccess()) {
             ConsolePrinter.println(result.getMsg());
             ConsolePrinter.printStatusSummary(result.getData());
+        } else {
+            ConsolePrinter.println(result.getMsg());
+        }
+    }
+
+    // ==================== 任务 15：操作日志查询（仅管理员菜单可见） ====================
+
+    private void doQueryAllLogs() {
+        Result<List<OperationLogRecord>> result = operationLogController.queryAll();
+        if (result.isSuccess()) {
+            ConsolePrinter.println(result.getMsg());
+            ConsolePrinter.printLogList(result.getData());
+        } else {
+            ConsolePrinter.println(result.getMsg());
+        }
+    }
+
+    private void doQueryLogsByUser() {
+        String username = reader.readLine("请输入要筛选的用户名：");
+        Result<List<OperationLogRecord>> result = operationLogController.queryByUsername(username);
+        if (result.isSuccess()) {
+            ConsolePrinter.println(result.getMsg());
+            ConsolePrinter.printLogList(result.getData());
         } else {
             ConsolePrinter.println(result.getMsg());
         }

@@ -1,6 +1,7 @@
 package com.example.javaschoolresourcemanagement.controller;
 
 import com.example.javaschoolresourcemanagement.common.BusinessException;
+import com.example.javaschoolresourcemanagement.common.LogAspect;
 import com.example.javaschoolresourcemanagement.common.Result;
 import com.example.javaschoolresourcemanagement.entity.User;
 import com.example.javaschoolresourcemanagement.service.UserService;
@@ -18,7 +19,10 @@ public class UserController {
     private final UserService userService = UserServiceImpl.getInstance();
 
     /**
-     * 登录：View → Controller → Service → Dao
+     * 登录：View → Controller → LogAspect → Service → Dao
+     * <p>
+     * 任务 15 起 Controller 不再直接调用 Service，统一交给日志切面执行：
+     * 切面读到 @OperationLog("用户登录") 后自动记录操作人、入参与结果。
      */
     public Result<User> login(String username, String password) {
         try {
@@ -28,14 +32,16 @@ public class UserController {
             if (password == null || password.isEmpty()) {
                 return Result.fail("密码不能为空！");
             }
-            return userService.login(username.trim(), password);
+            // 登录时尚未拿到登录用户，操作人由切面从入参账号推断
+            return LogAspect.invoke(userService, "login",
+                    new Object[]{username.trim(), password}, null);
         } catch (BusinessException e) {
             return Result.fail(e.getMessage());
         }
     }
 
     /**
-     * 注册：View → Controller → Service → Dao
+     * 注册：View → Controller → LogAspect → Service → Dao
      */
     public Result<User> register(String username, String password) {
         try {
@@ -45,7 +51,8 @@ public class UserController {
             if (password == null || password.length() < 6) {
                 return Result.fail("密码长度不能小于6位！");
             }
-            return userService.register(username.trim(), password);
+            return LogAspect.invoke(userService, "register",
+                    new Object[]{username.trim(), password}, null);
         } catch (BusinessException e) {
             return Result.fail(e.getMessage());
         }

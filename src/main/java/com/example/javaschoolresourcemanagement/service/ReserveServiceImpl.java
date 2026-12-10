@@ -2,6 +2,7 @@ package com.example.javaschoolresourcemanagement.service;
 
 import com.example.javaschoolresourcemanagement.common.BusinessException;
 import com.example.javaschoolresourcemanagement.common.Result;
+import com.example.javaschoolresourcemanagement.common.annotation.OperationLog;
 import com.example.javaschoolresourcemanagement.dao.DaoFactory;
 import com.example.javaschoolresourcemanagement.dao.ReserveDao;
 import com.example.javaschoolresourcemanagement.dao.ResourceDao;
@@ -96,6 +97,7 @@ public class ReserveServiceImpl implements ReserveService {
         record.setStatus(target);
     }
 
+    @OperationLog("提交预约申请")
     @Override
     public Result<ReserveRecord> submitReserve(String resourceId, LocalDateTime start, LocalDateTime end,
                                                String remark, User currentUser) {
@@ -167,6 +169,7 @@ public class ReserveServiceImpl implements ReserveService {
         }
     }
 
+    @OperationLog("取消预约")
     @Override
     public Result<Void> cancelReserve(String recordId, User currentUser) {
         try {
@@ -276,6 +279,7 @@ public class ReserveServiceImpl implements ReserveService {
         }
     }
 
+    @OperationLog("审核预约通过")
     @Override
     public Result<Void> approveReserve(String recordId, User currentUser) {
         try {
@@ -302,6 +306,7 @@ public class ReserveServiceImpl implements ReserveService {
         }
     }
 
+    @OperationLog("审核预约驳回")
     @Override
     public Result<Void> rejectReserve(String recordId, String rejectReason, User currentUser) {
         try {

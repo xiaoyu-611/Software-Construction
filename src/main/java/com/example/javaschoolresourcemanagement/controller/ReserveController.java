@@ -1,6 +1,7 @@
 package com.example.javaschoolresourcemanagement.controller;
 
 import com.example.javaschoolresourcemanagement.common.BusinessException;
+import com.example.javaschoolresourcemanagement.common.LogAspect;
 import com.example.javaschoolresourcemanagement.common.Result;
 import com.example.javaschoolresourcemanagement.entity.ReserveRecord;
 import com.example.javaschoolresourcemanagement.entity.ResourceStatDTO;
@@ -49,8 +50,10 @@ public class ReserveController {
             if (start == null || end == null) {
                 return Result.fail("时间格式错误，请使用 yyyy-MM-ddTHH:mm 格式");
             }
-            return reserveService.submitReserve(resourceId.trim(), start, end,
-                    remark == null ? "" : remark.trim(), currentUser);
+            return LogAspect.invoke(reserveService, "submitReserve",
+                    new Object[]{resourceId.trim(), start, end,
+                            remark == null ? "" : remark.trim(), currentUser},
+                    currentUser);
         } catch (BusinessException e) {
             return Result.fail(e.getMessage());
         }
@@ -71,7 +74,8 @@ public class ReserveController {
             if (isBlank(recordId)) {
                 return Result.fail("预约记录ID不能为空！");
             }
-            return reserveService.cancelReserve(recordId.trim(), currentUser);
+            return LogAspect.invoke(reserveService, "cancelReserve",
+                    new Object[]{recordId.trim(), currentUser}, currentUser);
         } catch (BusinessException e) {
             return Result.fail(e.getMessage());
         }
@@ -110,7 +114,8 @@ public class ReserveController {
             if (isBlank(recordId)) {
                 return Result.fail("预约记录ID不能为空！");
             }
-            return reserveService.approveReserve(recordId.trim(), currentUser);
+            return LogAspect.invoke(reserveService, "approveReserve",
+                    new Object[]{recordId.trim(), currentUser}, currentUser);
         } catch (BusinessException e) {
             return Result.fail(e.getMessage());
         }
@@ -125,7 +130,8 @@ public class ReserveController {
             if (isBlank(rejectReason)) {
                 return Result.fail("驳回原因不能为空！");
             }
-            return reserveService.rejectReserve(recordId.trim(), rejectReason.trim(), currentUser);
+            return LogAspect.invoke(reserveService, "rejectReserve",
+                    new Object[]{recordId.trim(), rejectReason.trim(), currentUser}, currentUser);
         } catch (BusinessException e) {
             return Result.fail(e.getMessage());
         }

@@ -2,6 +2,7 @@ package com.example.javaschoolresourcemanagement.view;
 
 import com.example.javaschoolresourcemanagement.common.Result;
 import com.example.javaschoolresourcemanagement.entity.CampusResource;
+import com.example.javaschoolresourcemanagement.entity.OperationLogRecord;
 import com.example.javaschoolresourcemanagement.entity.ReserveRecord;
 import com.example.javaschoolresourcemanagement.entity.ResourceStatDTO;
 import com.example.javaschoolresourcemanagement.entity.UserStatDTO;
@@ -133,5 +134,29 @@ public final class ConsolePrinter {
     /** 通过率显示为百分比，保留 1 位小数 */
     private static String formatRate(double rate) {
         return String.format("%.1f%%", rate * 100);
+    }
+
+    // ==================== 任务 15：操作日志打印 ====================
+
+    /** 打印操作日志列表（一条日志占 5 行，字段多，不用单行表格） */
+    public static void printLogList(List<OperationLogRecord> list) {
+        if (list == null || list.isEmpty()) {
+            System.out.println("暂无数据");
+            return;
+        }
+        int index = 1;
+        for (OperationLogRecord log : list) {
+            System.out.println("--------------------------------------------------------------");
+            System.out.println("【" + index + "】" + (log.getOperateTime() == null ? "-" : log.getOperateTime())
+                    + "  操作人：" + log.getUsername() + "  操作：" + log.getOperationDesc());
+            System.out.println("    方法：" + log.getMethodFullName());
+            System.out.println("    入参：" + log.getParams());
+            System.out.println("    结果：" + log.getResultInfo());
+            if (log.getExceptionMsg() != null && !log.getExceptionMsg().isEmpty()) {
+                System.out.println("    异常：" + log.getExceptionMsg());
+            }
+            index++;
+        }
+        System.out.println("--------------------------------------------------------------");
     }
 }
