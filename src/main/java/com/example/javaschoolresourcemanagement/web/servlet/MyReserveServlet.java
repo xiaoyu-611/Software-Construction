@@ -1,0 +1,43 @@
+package com.example.javaschoolresourcemanagement.web.servlet;
+
+import com.example.javaschoolresourcemanagement.common.Result;
+import com.example.javaschoolresourcemanagement.controller.ReserveController;
+import com.example.javaschoolresourcemanagement.entity.ReserveRecord;
+import com.example.javaschoolresourcemanagement.entity.User;
+import com.example.javaschoolresourcemanagement.web.support.WebSupport;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import java.io.IOException;
+import java.util.List;
+
+/**
+ * 我的预约 Servlet（任务 20 方案 B）
+ * <p>
+ * 学生查看自己提交过的全部预约及状态，数据来自 {@link ReserveController#queryMyReservations}。
+ */
+@WebServlet(name = "myReserveServlet", urlPatterns = "/student/my-reserves")
+public class MyReserveServlet extends HttpServlet {
+
+    private static final long serialVersionUID = 1L;
+
+    private static final String VIEW_MY_RESERVES = "student/my-reserves.jsp";
+
+    private final transient ReserveController reserveController = new ReserveController();
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        User currentUser = WebSupport.currentUser(request);
+        Result<List<ReserveRecord>> result = reserveController.queryMyReservations(currentUser);
+        if (result.isSuccess()) {
+            request.setAttribute("records", result.getData());
+        } else {
+            request.setAttribute("error", result.getMsg());
+        }
+        WebSupport.forward(request, response, VIEW_MY_RESERVES);
+    }
+}
