@@ -4,7 +4,7 @@ import com.example.javaschoolresourcemanagement.common.BusinessException;
 import com.example.javaschoolresourcemanagement.common.Result;
 import com.example.javaschoolresourcemanagement.entity.OperationLogRecord;
 import com.example.javaschoolresourcemanagement.service.OperationLogService;
-import com.example.javaschoolresourcemanagement.service.OperationLogServiceImpl;
+import com.example.javaschoolresourcemanagement.service.ServiceFactory;
 
 import java.util.List;
 
@@ -13,10 +13,13 @@ import java.util.List;
  * <p>
  * 权限约定：日志查询入口只挂在管理员菜单，学生菜单不展示，因此本控制器由 AdminView 调用；
  * 只做参数校验与转发，不打印、不直接访问 Dao。
+ *
+ * @author 12421
  */
 public class OperationLogController {
 
-    private final OperationLogService operationLogService = OperationLogServiceImpl.getInstance();
+    /** 通过服务工厂获取业务服务，便于后续套装饰器 */
+    private final OperationLogService operationLogService = ServiceFactory.getOperationLogService();
 
     /** 查询全部操作日志（倒序） */
     public Result<List<OperationLogRecord>> queryAll() {

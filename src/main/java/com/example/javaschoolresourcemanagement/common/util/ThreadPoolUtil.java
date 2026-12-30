@@ -25,6 +25,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  *   <li>threadFactory：守护线程 + 命名 async-pool-N，JVM 能正常退出、日志里能认出线程来源。</li>
  * </ul>
  * 线程池由静态块注册 JVM 关闭钩子，程序异常退出时也会尝试把队列排干。
+ *
+ * @author 12421
  */
 public final class ThreadPoolUtil {
 
@@ -36,6 +38,8 @@ public final class ThreadPoolUtil {
     private static final long KEEP_ALIVE_SECONDS = 60L;
     /** 有界任务队列容量 */
     private static final int QUEUE_CAPACITY = 200;
+    /** 优雅关闭时等待队列中任务执行完成的最长时间（秒） */
+    private static final long SHUTDOWN_WAIT_SECONDS = 5L;
 
     private static final ThreadPoolExecutor POOL;
 
@@ -73,6 +77,7 @@ public final class ThreadPoolUtil {
     }
 
     /** 提交有返回值的异步任务 */
+    @SuppressWarnings("unused")
     public static <T> Future<T> submit(Callable<T> task) {
         return POOL.submit(task);
     }
@@ -103,9 +108,13 @@ public final class ThreadPoolUtil {
 
     /** 优雅关闭：不再接新任务，等待已有任务执行完，最多 5 秒 */
     public static void shutdown() {
+        int pending = getQueueSize();
+        if (pending > 0) {
+            System.out.println("[线程池] 关闭前仍有 " + pending + " 个任务排队，等待其执行完成…");
+        }
         POOL.shutdown();
         try {
-            if (!POOL.awaitTermination(5, TimeUnit.SECONDS)) {
+            if (!POOL.awaitTermination(SHUTDOWN_WAIT_SECONDS, TimeUnit.SECONDS)) {
                 POOL.shutdownNow();
             }
         } catch (InterruptedException e) {
@@ -115,16 +124,19 @@ public final class ThreadPoolUtil {
     }
 
     /** 已完成任务数（压测时用来证明异步任务确实跑完了） */
+    @SuppressWarnings("unused")
     public static long getCompletedTaskCount() {
         return POOL.getCompletedTaskCount();
     }
 
     /** 当前线程数 */
+    @SuppressWarnings("unused")
     public static int getPoolSize() {
         return POOL.getPoolSize();
     }
 
     /** 正在执行的任务数 */
+    @SuppressWarnings("unused")
     public static int getActiveCount() {
         return POOL.getActiveCount();
     }
@@ -135,6 +147,7 @@ public final class ThreadPoolUtil {
     }
 
     /** 是否已关闭 */
+    @SuppressWarnings("unused")
     public static boolean isShutdown() {
         return POOL.isShutdown();
     }

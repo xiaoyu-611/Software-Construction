@@ -13,6 +13,8 @@ import java.util.stream.Collectors;
  * 负责把每次调用的耗时累计下来：调用次数、总耗时、平均耗时、最大耗时。
  * 用 {@link LongAdder} 与 {@link ConcurrentHashMap} 保证多线程累加安全，
  * 装饰器只负责「计时并上报」，统计细节不在装饰器里，职责单一。
+ *
+ * @author 12421
  */
 public class ServiceCostRecorder {
 

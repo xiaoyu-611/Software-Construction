@@ -8,19 +8,33 @@ package com.example.javaschoolresourcemanagement.enums;
  * PENDING → REJECT 审核驳回
  * PENDING → CANCEL 未审核前用户主动取消
  * PASS    → CANCEL 已通过的预约，用户可撤销
+ *
+ * @author 12421
  */
 public enum ReserveStatus {
+
+    /** 待审核：用户刚提交，等待管理员处理 */
     PENDING("待审核"),
+
+    /** 已通过：管理员审核通过，对应资源被置为占用 */
     PASS("已通过"),
+
+    /** 已驳回：管理员审核驳回，驳回原因记在预约记录里 */
     REJECT("已驳回"),
+
+    /** 已取消：用户主动取消（待审核或已通过状态下均可发起） */
     CANCEL("已取消");
 
+    /** 中文显示名，直接用于界面与日志 */
     private final String label;
 
     ReserveStatus(String label) {
         this.label = label;
     }
 
+    /**
+     * @return 中文显示名
+     */
     public String getLabel() {
         return label;
     }
@@ -35,17 +49,12 @@ public enum ReserveStatus {
         if (target == null) {
             return false;
         }
-        switch (this) {
-            case PENDING:
-                return target == PASS || target == REJECT || target == CANCEL;
-            case PASS:
-                return target == CANCEL;
-            case REJECT:
-            case CANCEL:
-            default:
-                // 已驳回、已取消为终态，禁止任何再次流转
-                return false;
-        }
+        return switch (this) {
+            case PENDING -> target == PASS || target == REJECT || target == CANCEL;
+            case PASS -> target == CANCEL;
+            // 已驳回、已取消为终态，禁止任何再次流转
+            case REJECT, CANCEL -> false;
+        };
     }
 
     /**

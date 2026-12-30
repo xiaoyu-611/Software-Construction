@@ -36,6 +36,8 @@ import java.util.stream.Collectors;
  * <p>
  * 状态机：PENDING → PASS / REJECT / CANCEL，PASS → CANCEL，其余流转一律拦截。
  * 联动规则：PASS 占用资源，PASS 被取消释放资源；REJECT / PENDING / CANCEL 不占用资源。
+ *
+ * @author 12421
  */
 public class ReserveServiceImpl implements ReserveService {
 
@@ -69,9 +71,16 @@ public class ReserveServiceImpl implements ReserveService {
         resourceList.clear();
         resourceList.addAll(resourceDao.loadAll());
     }
+    /**
+        *检查用户是否为管理员
+        *@param currentUser 当前登录用户
+        *@param message 异常提示
+        *@throws NoAuditPermissionException 如果用户不是管理员
+        *@author 12421
 
+     **/
     private void checkAdmin(User currentUser, String message) {
-        if (currentUser == null || !"admin".equals(currentUser.getRole())) {
+        if (currentUser == null || !User.ROLE_ADMIN.equals(currentUser.getRole())) {
             throw new NoAuditPermissionException(message);
         }
     }
@@ -113,7 +122,7 @@ public class ReserveServiceImpl implements ReserveService {
                 throw new BusinessException("资源ID不能为空！");
             }
             Optional<CampusResource> resOpt = findResource(resourceId.trim());
-            if (!resOpt.isPresent()) {
+            if (resOpt.isEmpty()) {
                 throw new BusinessException("未找到该ID对应的资源！");
             }
             CampusResource resource = resOpt.get();
@@ -133,12 +142,25 @@ public class ReserveServiceImpl implements ReserveService {
                 throw new BusinessException("预约结束时间不能早于当前时间！");
             }
 
+            // 允许同一资源同一时段存在多条待审核预约（学生可同时提交）；
+            // 这里只拦截已经审核通过（PASS）的重叠时段，最终由管理员审核时只能通过一条
             boolean conflict = reserveRecordList.stream()
                     .filter(r -> r.getResourceId().equals(resourceId.trim()))
                     .filter(r -> r.getStatus() == ReserveStatus.PASS)
                     .anyMatch(r -> start.isBefore(r.getReserveEndTime()) && end.isAfter(r.getReserveStartTime()));
             if (conflict) {
-                throw new BusinessException("该时间段与已通过的预约冲突，请选择其他时间！");
+                throw new BusinessException("该资源在该时间段已有通过的预约，请选择其他时间！");
+            }
+
+            // 同一用户对同一资源同一时段只能提交一条有效预约（待审核或已通过），防止自己重复预约同一时段
+            String applicantUsername = currentUser.getUsername();
+            boolean duplicated = reserveRecordList.stream()
+                    .filter(r -> r.getResourceId().equals(resourceId.trim()))
+                    .filter(r -> applicantUsername.equals(r.getApplicantUsername()))
+                    .filter(r -> r.getStatus() == ReserveStatus.PENDING || r.getStatus() == ReserveStatus.PASS)
+                    .anyMatch(r -> start.isBefore(r.getReserveEndTime()) && end.isAfter(r.getReserveStartTime()));
+            if (duplicated) {
+                throw new BusinessException("您在该时间段已预约过该资源，请勿重复提交！");
             }
 
             String recordId = "R-" + UUID.randomUUID();
@@ -187,7 +209,7 @@ public class ReserveServiceImpl implements ReserveService {
                     .filter(r -> r.getRecordId().equals(recordId.trim()))
                     .filter(r -> r.getApplicantUsername().equals(currentUser.getUsername()))
                     .findFirst();
-            if (!opt.isPresent()) {
+            if (opt.isEmpty()) {
                 throw new BusinessException("未找到您的预约记录！");
             }
             ReserveRecord record = opt.get();
@@ -294,6 +316,17 @@ public class ReserveServiceImpl implements ReserveService {
             ReserveRecord record = findRecord(recordId.trim())
                     .orElseThrow(() -> new BusinessException("未找到该预约记录！"));
 
+            // 审核通过前再次校验：同一资源同一时间段不允许出现第二条已通过的预约（防止历史待审核数据重复通过）
+            boolean conflict = reserveRecordList.stream()
+                    .filter(r -> !r.getRecordId().equals(record.getRecordId()))
+                    .filter(r -> r.getResourceId().equals(record.getResourceId()))
+                    .filter(r -> r.getStatus() == ReserveStatus.PASS)
+                    .anyMatch(r -> record.getReserveStartTime().isBefore(r.getReserveEndTime())
+                            && record.getReserveEndTime().isAfter(r.getReserveStartTime()));
+            if (conflict) {
+                throw new BusinessException("该资源在该时间段已有通过的预约，无法重复通过！");
+            }
+
             changeStatus(record, ReserveStatus.PASS);
             record.setAuditTime(LocalDateTime.now());
 
@@ -373,10 +406,10 @@ public class ReserveServiceImpl implements ReserveService {
      * 热度定义：审核通过预约次数越高越热门；结果已按通过数降序，再 limit(n) 截断。
      */
     @Override
-    public synchronized Result<List<ResourceStatDTO>> topHotResources(int topN) {
+    public synchronized Result<List<ResourceStatDTO>> topHotResources(int topCount) {
         try {
             refresh();
-            if (topN <= 0) {
+            if (topCount <= 0) {
                 throw new BusinessException("展示条数必须大于 0！");
             }
             if (reserveRecordList.isEmpty()) {
@@ -384,11 +417,10 @@ public class ReserveServiceImpl implements ReserveService {
             }
             List<ReserveRecord> records = new ArrayList<>(reserveRecordList);
             List<CampusResource> resources = new ArrayList<>(resourceList);
-            int limit = topN;
             List<ResourceStatDTO> top = ThreadPoolUtil.submitAndWait(() -> {
                 List<ResourceStatDTO> sorted = buildResourceStatList(records, resources);
                 return sorted.stream()
-                        .limit(Math.min(limit, sorted.size()))
+                        .limit(Math.min(topCount, sorted.size()))
                         .collect(Collectors.toList());
             }, STAT_TIMEOUT_SECONDS);
             return Result.success("热门资源 TOP " + top.size() + "（按审核通过次数降序）", top);

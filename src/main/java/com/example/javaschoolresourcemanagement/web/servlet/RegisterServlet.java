@@ -11,14 +11,19 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.io.Serial;
 
 /**
  * 注册 Servlet（任务 20 方案 B）
  * <p>
  * 只负责收集账号密码、回显错误，账号唯一性、密码长度等规则由 Service / Controller 校验。
+ *
+ * @author 12421
  */
 @WebServlet(name = "registerServlet", urlPatterns = "/register")
 public class RegisterServlet extends HttpServlet {
+
+    @Serial
 
     private static final long serialVersionUID = 1L;
 

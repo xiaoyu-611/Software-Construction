@@ -17,6 +17,8 @@ import java.util.List;
  * <p>
  * 与文件实现完全等价：一样实现 {@link UserDao}，Service 感知不到存储介质的变化。
  * 所有 SQL 异常统一转成 {@link BusinessException}，由 Controller 转成友好的 Result.fail。
+ *
+ * @author 12421
  */
 public class DbUserDao implements UserDao {
 

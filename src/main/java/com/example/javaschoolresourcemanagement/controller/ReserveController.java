@@ -21,6 +21,8 @@ import java.util.Map;
  * <p>
  * 职责：把 View 收集到的字符串参数转换为业务层需要的类型，做简单校验后转发给
  * ReserveService，返回 Result；状态机流转、时间冲突判断等规则仍由 Service 负责。
+ *
+ * @author 12421
  */
 public class ReserveController {
 
@@ -161,18 +163,18 @@ public class ReserveController {
     }
 
     /** 统计 2：热门资源 TOP 排行，条数由 View 以文本传入，这里做格式校验 */
-    public Result<List<ResourceStatDTO>> topHotResources(String topNText) {
+    public Result<List<ResourceStatDTO>> topHotResources(String topCountText) {
         try {
-            if (isBlank(topNText)) {
+            if (isBlank(topCountText)) {
                 return Result.fail("展示条数不能为空！");
             }
-            int topN;
+            int topCount;
             try {
-                topN = Integer.parseInt(topNText.trim());
+                topCount = Integer.parseInt(topCountText.trim());
             } catch (NumberFormatException e) {
                 return Result.fail("展示条数必须是整数！");
             }
-            return reserveService.topHotResources(topN);
+            return reserveService.topHotResources(topCount);
         } catch (BusinessException e) {
             return Result.fail(e.getMessage());
         }

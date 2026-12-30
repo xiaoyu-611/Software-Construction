@@ -23,6 +23,7 @@
                 <th>预约单号</th>
                 <th>申请人</th>
                 <th>资源 ID</th>
+                <th>资源名称</th>
                 <th>预约时段</th>
                 <th>状态</th>
                 <th>备注 / 驳回原因</th>
@@ -35,8 +36,9 @@
                     <td class="mono">${item.recordId}</td>
                     <td>${item.applicantUsername}</td>
                     <td class="mono">${item.resourceId}</td>
+                    <td>${empty resourceNames[item.resourceId] ? item.resourceId : resourceNames[item.resourceId]}</td>
                     <td>${item.reserveStartTime.toLocalDate()} ${item.reserveStartTime.toLocalTime()}
-                        ~ ${item.reserveEndTime.toLocalTime()}</td>
+                        ~ ${item.reserveEndTime.toLocalDate()} ${item.reserveEndTime.toLocalTime()}</td>
                     <td><span class="tag ${item.status}">${item.status.label}</span></td>
                     <td class="muted">
                         <c:choose>

@@ -17,6 +17,7 @@
             <thead>
             <tr>
                 <th>预约单号</th>
+                <th>资源名称</th>
                 <th>开始时间</th>
                 <th>结束时间</th>
                 <th>状态</th>
@@ -28,6 +29,7 @@
             <c:forEach var="item" items="${records}">
                 <tr>
                     <td class="mono">${item.recordId}</td>
+                    <td>${empty resourceNames[item.resourceId] ? item.resourceId : resourceNames[item.resourceId]}</td>
                     <td>${item.reserveStartTime.toLocalDate()} ${item.reserveStartTime.toLocalTime()}</td>
                     <td>${item.reserveEndTime.toLocalDate()} ${item.reserveEndTime.toLocalTime()}</td>
                     <td><span class="tag ${item.status}">${item.status.label}</span></td>

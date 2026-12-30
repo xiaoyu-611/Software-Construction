@@ -4,6 +4,18 @@ import com.example.javaschoolresourcemanagement.enums.ReserveStatus;
 
 import java.time.LocalDateTime;
 
+/**
+ * 预约记录实体类，仅承载数据，无业务逻辑
+ * <p>
+ * 一条记录对应「某用户预约某资源的一段时间」，status 记录其生命周期状态，
+ * 审核结果（rejectReason / auditTime）在状态流转时一并写入。
+ * <p>
+ * 纯数据载体：getter/setter 按 JavaBean 规范全量保留（供反射工具、JSP EL 使用），
+ * 主流程未必逐个调用，因此整体抑制“未使用”提示。
+ *
+ * @author 12421
+ */
+@SuppressWarnings("unused")
 public class ReserveRecord {
     private String recordId;
     private String resourceId;

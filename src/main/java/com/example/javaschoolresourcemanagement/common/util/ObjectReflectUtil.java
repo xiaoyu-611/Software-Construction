@@ -12,7 +12,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * 通用对象反射工具（任务 16 V4.3）
@@ -27,11 +26,24 @@ import java.util.stream.Collectors;
  *   <li>只处理常规私有字段 + 标准 get/set，跳过静态字段与编译器合成字段；</li>
  *   <li>反射异常一律安全降级，不把底层堆栈抛给上层。</li>
  * </ul>
+ *
+ * @author 12421
  */
 public final class ObjectReflectUtil {
 
     /** 敏感字段关键字：命中则不输出真实值，避免密码等写入日志 */
     private static final String SENSITIVE_KEYWORD = "password";
+
+    /** getter 前缀 */
+    private static final String GET_PREFIX = "get";
+    /** boolean getter 前缀 */
+    private static final String IS_PREFIX = "is";
+    /** setter 前缀 */
+    private static final String SET_PREFIX = "set";
+    /** Object.getClass() 不是业务 getter，需要排除 */
+    private static final String GET_CLASS_METHOD = "getClass";
+    /** 默认 HashMap 初始容量（阿里巴巴规范：尽量指定初始值大小） */
+    private static final int DEFAULT_HASH_MAP_CAPACITY = 16;
 
     private ObjectReflectUtil() {
     }
@@ -66,11 +78,10 @@ public final class ObjectReflectUtil {
         try {
             List<String> parts = new ArrayList<>();
             for (Method getter : obj.getClass().getMethods()) {
-                if (!isGetter(getter)) {
-                    continue;
+                if (isGetter(getter)) {
+                    String field = resolveFieldName(getter);
+                    parts.add(field + "=" + formatValue(field, readByGetter(getter, obj)));
                 }
-                String field = resolveFieldName(getter);
-                parts.add(field + "=" + formatValue(field, readByGetter(getter, obj)));
             }
             if (parts.isEmpty()) {
                 // 没有任何 getter 的类，退化为它自己的 toString
@@ -92,7 +103,15 @@ public final class ObjectReflectUtil {
      * <p>
      * 目标类缺少该字段、类型不兼容、setter 缺失，统统跳过且不报错；
      * 只有「目标类无法实例化」这类结构性错误才包装成业务异常提示。
+     * <p>
+     * 任务 16 的反射工具能力之一，主流程暂未调用，保留供后续任务/报告演示。
+     *
+     * @param source    源对象
+     * @param targetCls 目标类型
+     * @return 拷贝后的目标对象；source 或 targetCls 为 null 时返回 null
+     * @param <T> 目标对象类型
      */
+    @SuppressWarnings("unused")
     public static <T> T copyProperties(Object source, Class<T> targetCls) {
         if (source == null || targetCls == null) {
             return null;
@@ -106,23 +125,22 @@ public final class ObjectReflectUtil {
 
         Map<String, Method> setters = collectSetters(targetCls);
         for (Method getter : source.getClass().getMethods()) {
-            if (!isGetter(getter)) {
-                continue;
-            }
-            Method setter = setters.get(resolveFieldName(getter));
-            if (setter == null) {
-                continue;
-            }
-            // 按声明类型判断兼容性（而不是运行时的值），这样 null 字段也能安全拷贝
-            Class<?> targetType = wrap(setter.getParameterTypes()[0]);
-            Class<?> sourceType = wrap(getter.getReturnType());
-            if (!targetType.isAssignableFrom(sourceType)) {
-                continue;
-            }
-            try {
-                setter.invoke(target, getter.invoke(source));
-            } catch (IllegalAccessException | InvocationTargetException e) {
-                // 单字段失败只跳过，不影响其他字段拷贝
+            if (isGetter(getter)) {
+                Method setter = setters.get(resolveFieldName(getter));
+                if (setter == null) {
+                    continue;
+                }
+                // 按声明类型判断兼容性（而不是运行时的值），这样 null 字段也能安全拷贝
+                Class<?> targetType = wrap(setter.getParameterTypes()[0]);
+                Class<?> sourceType = wrap(getter.getReturnType());
+                if (!targetType.isAssignableFrom(sourceType)) {
+                    continue;
+                }
+                try {
+                    setter.invoke(target, getter.invoke(source));
+                } catch (IllegalAccessException | InvocationTargetException e) {
+                    // 单字段失败只跳过，不影响其他字段拷贝
+                }
             }
         }
         return target;
@@ -133,8 +151,14 @@ public final class ObjectReflectUtil {
     /**
      * 反射判断对象的所有成员字段是否全部为 null（含父类字段，忽略静态字段）。
      * <p>
-     * null 对象视为"全空"；用于入参对象的快速空校验。
+     * null 对象视为“全空”；用于入参对象的快速空校验。
+     * <p>
+     * 入参空校验的通用能力，保留备用。
+     *
+     * @param obj 待判断对象
+     * @return 所有成员字段均为 null（或 obj 为 null）时返回 true
      */
+    @SuppressWarnings("unused")
     public static boolean isAllFieldNull(Object obj) {
         if (obj == null) {
             return true;
@@ -165,19 +189,19 @@ public final class ObjectReflectUtil {
             return false;
         }
         String name = method.getName();
-        if ("getClass".equals(name)) {
+        if (GET_CLASS_METHOD.equals(name)) {
             return false;
         }
-        if (name.startsWith("get") && name.length() > 3) {
-            return true;
-        }
-        return name.startsWith("is") && name.length() > 2 && method.getReturnType() == boolean.class;
+        boolean getter = name.startsWith(GET_PREFIX) && name.length() > GET_PREFIX.length();
+        boolean booleanGetter = name.startsWith(IS_PREFIX) && name.length() > IS_PREFIX.length()
+                && method.getReturnType() == boolean.class;
+        return getter || booleanGetter;
     }
 
     /** getUsername → username，getURL → URL（遵循 JavaBeans 首字母缩写规则） */
     private static String resolveFieldName(Method getter) {
         String name = getter.getName();
-        String raw = name.startsWith("get") ? name.substring(3) : name.substring(2);
+        String raw = name.startsWith(GET_PREFIX) ? name.substring(GET_PREFIX.length()) : name.substring(IS_PREFIX.length());
         if (raw.length() > 1 && Character.isUpperCase(raw.charAt(1)) && Character.isUpperCase(raw.charAt(0))) {
             return raw;
         }
@@ -186,13 +210,13 @@ public final class ObjectReflectUtil {
 
     /** 收集目标类的 setter：字段名 → setter 方法 */
     private static Map<String, Method> collectSetters(Class<?> targetCls) {
-        Map<String, Method> setters = new HashMap<>();
+        Map<String, Method> setters = new HashMap<>(DEFAULT_HASH_MAP_CAPACITY);
         for (Method method : targetCls.getMethods()) {
-            if (!method.getName().startsWith("set") || method.getName().length() <= 3
+            if (!method.getName().startsWith(SET_PREFIX) || method.getName().length() == SET_PREFIX.length()
                     || method.getParameterCount() != 1) {
                 continue;
             }
-            String raw = method.getName().substring(3);
+            String raw = method.getName().substring(SET_PREFIX.length());
             String field = raw.length() > 1 && Character.isUpperCase(raw.charAt(1)) && Character.isUpperCase(raw.charAt(0))
                     ? raw
                     : Character.toLowerCase(raw.charAt(0)) + raw.substring(1);
@@ -214,20 +238,16 @@ public final class ObjectReflectUtil {
         if (fieldName.toLowerCase().contains(SENSITIVE_KEYWORD)) {
             return "******";
         }
-        if (value == null) {
-            return "null";
-        }
-        if (value instanceof CharSequence) {
-            return "'" + value + "'";
-        }
-        if (value instanceof Collection) {
-            return value.getClass().getSimpleName() + "(size=" + ((Collection<?>) value).size() + ")";
-        }
-        return String.valueOf(value);
+        return switch (value) {
+            case null -> "null";
+            case CharSequence text -> "'" + text + "'";
+            case Collection<?> collection -> collection.getClass().getSimpleName() + "(size=" + collection.size() + ")";
+            default -> String.valueOf(value);
+        };
     }
 
     /** 基本类型归一为包装类型，便于 isAssignableFrom 判断（类加载时构建一次） */
-    private static final Map<Class<?>, Class<?>> PRIMITIVE_WRAPPER = new HashMap<>();
+    private static final Map<Class<?>, Class<?>> PRIMITIVE_WRAPPER = new HashMap<>(DEFAULT_HASH_MAP_CAPACITY);
 
     static {
         PRIMITIVE_WRAPPER.put(int.class, Integer.class);

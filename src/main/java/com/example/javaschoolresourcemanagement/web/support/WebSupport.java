@@ -14,6 +14,8 @@ import java.io.IOException;
  * <p>
  * 只做「与 HTTP 相关」的杂事：取当前登录用户、页面跳转、一次性提示消息（flash）、
  * 参数清洗。这里不出现任何业务规则，业务一律交给 controller 包中的既有 Controller。
+ *
+ * @author 12421
  */
 public final class WebSupport {
 
@@ -27,8 +29,8 @@ public final class WebSupport {
     /** 视图根目录（JSP 放在 WEB-INF 下，浏览器无法直接访问，只能由 Servlet 转发） */
     public static final String VIEW_PREFIX = "/WEB-INF/views/";
 
-    /** 管理员角色标识 */
-    public static final String ROLE_ADMIN = "admin";
+    /** 管理员角色标识（统一取自 {@link User#ROLE_ADMIN}，避免多处各写一份字符串） */
+    public static final String ROLE_ADMIN = User.ROLE_ADMIN;
 
     private WebSupport() {
     }

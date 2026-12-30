@@ -25,6 +25,8 @@ import java.util.Map;
  *   <li>单一职责：本类只做计时，统计数据的累计交给 {@link ServiceCostRecorder}。</li>
  * </ul>
  * 注意：装饰器不改变语义，异常照样向上抛，Result 原样返回。
+ *
+ * @author 12421
  */
 public class TimingReserveService implements ReserveService {
 
@@ -135,10 +137,10 @@ public class TimingReserveService implements ReserveService {
     }
 
     @Override
-    public Result<List<ResourceStatDTO>> topHotResources(int topN) {
+    public Result<List<ResourceStatDTO>> topHotResources(int topCount) {
         long begin = System.nanoTime();
         try {
-            return delegate.topHotResources(topN);
+            return delegate.topHotResources(topCount);
         } finally {
             recorder.record("topHotResources", System.nanoTime() - begin);
         }

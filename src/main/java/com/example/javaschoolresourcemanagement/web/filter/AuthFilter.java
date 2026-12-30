@@ -21,6 +21,8 @@ import java.io.IOException;
  *   <li>学生访问 /admin/** → 拒绝并回到学生首页，避免越权。</li>
  * </ul>
  * 角色判断只读 User 的 role 字段，不涉及业务规则。
+ *
+ * @author 12421
  */
 @WebFilter(filterName = "authFilter", urlPatterns = {"/student/*", "/admin/*"})
 public class AuthFilter implements Filter {

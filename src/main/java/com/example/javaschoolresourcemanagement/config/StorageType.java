@@ -5,6 +5,8 @@ package com.example.javaschoolresourcemanagement.config;
  * <p>
  * 配置文件中 storageType 的合法取值只有 file / db 两种；
  * 任何空值、拼写错误、非法值都统一降级为 {@link #FILE}，保证系统永远能启动。
+ *
+ * @author 12421
  */
 public enum StorageType {
 

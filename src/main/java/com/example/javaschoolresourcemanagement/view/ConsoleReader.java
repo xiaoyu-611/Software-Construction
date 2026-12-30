@@ -7,6 +7,8 @@ import java.util.Scanner;
  * <p>
  * 统一封装 Scanner 的读取与提示语打印，避免各视图重复写 try-catch 解析逻辑。
  * 只负责「读一行 / 读一个整数」，不含任何业务判断。
+ *
+ * @author 12421
  */
 public class ConsoleReader {
 

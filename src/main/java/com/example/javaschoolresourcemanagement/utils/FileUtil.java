@@ -20,17 +20,31 @@ import java.util.List;
  *   <li>存在无法解析的脏行 → 跳过该行，把原文件备份成 *.corrupt-时间戳.bak，并把有效数据重写回文件（自动兜底修复）；</li>
  *   <li>读取异常 → 打印提示并按空数据启动，绝不抛异常让程序崩溃。</li>
  * </ul>
+ *
+ * @author 12421
  */
 public class FileUtil {
 
-    // 用户数据文件路径（相对路径，存放在项目根目录）
+    /** 用户数据文件路径（相对路径，存放在项目根目录） */
     private static final String USER_FILE = "user.txt";
 
+    /** 字段分隔符 */
+    private static final String FIELD_SEPARATOR = "|";
+
+    /** 按字段分隔符切分的正则（竖线在正则里是元字符，必须转义） */
+    private static final String FIELD_SEPARATOR_REGEX = "\\|";
+
+    /** 一行文本应有的字段个数：username|password|role|registerTime */
+    private static final int FIELD_COUNT = 4;
+
+    /** 备份文件的时间戳格式 */
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
     /**
-     * 从文件加载所有用户
-     * 文件不存在时返回空列表（首次运行程序时自动创建）
+     * 从文件加载所有用户。
+     * 文件不存在时返回空列表（首次运行程序时自动创建）。
+     *
+     * @return 用户列表，永不返回 null
      */
     public static List<User> loadUsers() {
         List<User> users = new ArrayList<>();
@@ -105,24 +119,27 @@ public class FileUtil {
     }
 
     /**
-     * 将 entity.User 对象格式化为一行字符串（用于写入文件）
-     * 格式：username|password|role|registerTime
+     * 将 User 对象格式化为一行字符串（用于写入文件），格式：username|password|role|registerTime。
+     *
+     * @param user 用户对象
+     * @return 单行文本
      */
     private static String formatUser(User user) {
-        return user.getUsername() + "|"
-                + user.getPassword() + "|"
-                + user.getRole() + "|"
+        return user.getUsername() + FIELD_SEPARATOR
+                + user.getPassword() + FIELD_SEPARATOR
+                + user.getRole() + FIELD_SEPARATOR
                 + user.getRegisterTime().toString();
     }
 
     /**
-     * 将一行字符串解析为 entity.User 对象
-     * 如果格式错误或解析失败，返回 null（由调用方决定是否跳过）
+     * 将一行字符串解析为 User 对象。
+     *
+     * @param line 一行文本，格式为 username|password|role|registerTime
+     * @return 解析出的用户；字段个数不符或时间格式非法时返回 null（由调用方按脏行跳过）
      */
     private static User parseUser(String line) {
-        String[] parts = line.split("\\|");
-        // 注意转义
-        if (parts.length != 4) {
+        String[] parts = line.split(FIELD_SEPARATOR_REGEX);
+        if (parts.length != FIELD_COUNT) {
             return null;
         }
         try {
@@ -130,7 +147,6 @@ public class FileUtil {
             String password = parts[1];
             String role = parts[2];
             LocalDateTime registerTime = LocalDateTime.parse(parts[3]);
-            // ISO-8601 格式解析
             return new User(username, password, role, registerTime);
         } catch (Exception e) {
             // 单行解析失败不再刷屏打印，由 loadUsers 统一汇总后提示

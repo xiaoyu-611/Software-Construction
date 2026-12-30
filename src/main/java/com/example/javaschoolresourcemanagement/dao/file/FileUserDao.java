@@ -13,6 +13,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * <p>
  * 饿汉单例，构造时一次性把 user.txt 加载进内存缓存；新增用户时同时写文件与缓存。
  * 任务 17 起缓存为写时复制列表、读写方法加锁，多线程并发提交不会抛并发修改异常。
+ *
+ * @author 12421
  */
 public class FileUserDao implements UserDao {
 

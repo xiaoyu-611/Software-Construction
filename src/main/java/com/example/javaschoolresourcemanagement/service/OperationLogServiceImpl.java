@@ -14,6 +14,8 @@ import java.util.stream.Collectors;
  * 操作日志查询服务实现（饿汉单例，任务 15）
  * <p>
  * 查询一律走 Stream：filter 筛选、sorted 按时间倒序；数据源是 Dao 的内存缓存（与文件同步）。
+ *
+ * @author 12421
  */
 public class OperationLogServiceImpl implements OperationLogService {
 

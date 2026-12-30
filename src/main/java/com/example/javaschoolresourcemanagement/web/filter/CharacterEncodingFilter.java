@@ -15,6 +15,8 @@ import java.io.IOException;
  * <p>
  * 表单里的中文（资源名、驳回原因、备注）必须在进入 Servlet 之前就按 UTF-8 解码，
  * 响应也统一按 UTF-8 输出，避免页面上出现乱码。
+ *
+ * @author 12421
  */
 @WebFilter(filterName = "characterEncodingFilter", urlPatterns = "/*")
 public class CharacterEncodingFilter implements Filter {

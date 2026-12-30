@@ -12,14 +12,21 @@ import com.example.javaschoolresourcemanagement.entity.User;
 import com.example.javaschoolresourcemanagement.enums.ReserveStatus;
 import com.example.javaschoolresourcemanagement.enums.ResourceStatus;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
+/**
+ * 校园资源业务实现（饿汉式单例，任务 12 起由 ServiceFactory 统一分发）
+ * <p>
+ * 负责资源的增删改查与状态流转；删除前会检查是否存在已通过的预约，避免产生悬挂数据。
+ *
+ * @author 12421
+ */
 public class ResourceServiceImpl implements ResourceService {
 
     /** 饿汉式单例：类加载时创建唯一实例 */
@@ -49,7 +56,7 @@ public class ResourceServiceImpl implements ResourceService {
     }
 
     private void checkAdmin(User currentUser) {
-        if (currentUser == null || !"admin".equals(currentUser.getRole())) {
+        if (currentUser == null || !User.ROLE_ADMIN.equals(currentUser.getRole())) {
             throw new BusinessException("无权限执行该操作！");
         }
     }
@@ -106,6 +113,15 @@ public class ResourceServiceImpl implements ResourceService {
     }
 
     @Override
+    public synchronized Result<Map<String, String>> findNameMap() {
+        refresh();
+        Map<String, String> nameMap = resourceList.stream()
+                .collect(Collectors.toMap(CampusResource::getId,
+                        r -> r.getName() == null ? r.getId() : r.getName(), (first, second) -> first));
+        return Result.success("查询成功", nameMap);
+    }
+
+    @Override
     public synchronized Result<CampusResource> findById(String id) {
         refresh();
         Optional<CampusResource> opt = resourceList.stream()
@@ -128,10 +144,19 @@ public class ResourceServiceImpl implements ResourceService {
             }
             CampusResource res = findResult.getData();
 
-            if (name != null && !name.trim().isEmpty()) res.setName(name);
-            if (type != null && !type.trim().isEmpty()) res.setType(type);
-            if (location != null && !location.trim().isEmpty()) res.setLocation(location);
-            if (description != null && !description.trim().isEmpty()) res.setDescription(description);
+            // 只覆盖"传了值"的字段，空串/未传视为保持原值（前端表单允许部分修改）
+            if (name != null && !name.trim().isEmpty()) {
+                res.setName(name);
+            }
+            if (type != null && !type.trim().isEmpty()) {
+                res.setType(type);
+            }
+            if (location != null && !location.trim().isEmpty()) {
+                res.setLocation(location);
+            }
+            if (description != null && !description.trim().isEmpty()) {
+                res.setDescription(description);
+            }
 
             if (statusStr != null && !statusStr.trim().isEmpty()) {
                 try {

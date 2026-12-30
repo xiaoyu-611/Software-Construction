@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
+import java.io.Serial;
 
 /**
  * 登录 Servlet（任务 20 方案 B）
@@ -19,9 +20,13 @@ import java.io.IOException;
  * GET：展示登录页；POST：把账号密码交给既有的 {@link UserController}，
  * 成功后把用户放进 Session 并按角色分流到学生端或管理员端。
  * 这里没有一行业务判断——账号是否存在、密码是否正确全部由 Service 决定。
+ *
+ * @author 12421
  */
 @WebServlet(name = "loginServlet", urlPatterns = "/login")
 public class LoginServlet extends HttpServlet {
+
+    @Serial
 
     private static final long serialVersionUID = 1L;
 

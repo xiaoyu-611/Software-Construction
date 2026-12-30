@@ -24,6 +24,8 @@ import java.sql.SQLException;
  * </ul>
  * Service 层只调用 {@code DaoFactory.getXxxDao()}，拿到的永远是接口类型，
  * 因此「切换存储介质」不需要改动任何一行业务代码，也不需要重新编译。
+ *
+ * @author 12421
  */
 public final class DaoFactory {
 
@@ -42,8 +44,8 @@ public final class DaoFactory {
         EFFECTIVE = decideStorageType();
         System.out.println("[持久层] 配置文件：" + ConfigUtil.getConfigSource());
         System.out.println("[持久层] 声明存储方式：" + CONFIGURED.getCode()
-                + "，实际生效：" + EFFECTIVE.getCode() + "（" + EFFECTIVE.getLabel() + "）");
-        if (EFFECTIVE == StorageType.DB) {
+                + "，实际生效：" + describeStorage());
+        if (getEffectiveStorageType() == StorageType.DB) {
             System.out.println("[持久层] 数据库连接：" + DbUtil.describe());
         }
     }

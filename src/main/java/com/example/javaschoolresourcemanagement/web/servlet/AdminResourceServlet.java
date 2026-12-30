@@ -13,15 +13,20 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.util.List;
+import java.io.Serial;
 
 /**
  * 管理员资源管理 Servlet（任务 20 方案 B）
  * <p>
  * GET：资源列表（可按名称筛选）；POST：新增或删除资源。
  * 删除时的「存在已通过预约则拒绝」等规则全部在 Service 中，这里仅转发与提示。
+ *
+ * @author 12421
  */
 @WebServlet(name = "adminResourceServlet", urlPatterns = "/admin/resources")
 public class AdminResourceServlet extends HttpServlet {
+
+    @Serial
 
     private static final long serialVersionUID = 1L;
 

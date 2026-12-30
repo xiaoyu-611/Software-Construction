@@ -12,15 +12,20 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.util.List;
+import java.io.Serial;
 
 /**
  * 管理员操作日志 Servlet（任务 20 方案 B）
  * <p>
  * 支持「查看全部」与「按用户名筛选」两种查询，复用任务 15 的 {@link OperationLogController}，
  * 日志本身由注解 + 反射切面自动写入，Web 层不产生额外日志代码。
+ *
+ * @author 12421
  */
 @WebServlet(name = "adminLogServlet", urlPatterns = "/admin/logs")
 public class AdminLogServlet extends HttpServlet {
+
+    @Serial
 
     private static final long serialVersionUID = 1L;
 

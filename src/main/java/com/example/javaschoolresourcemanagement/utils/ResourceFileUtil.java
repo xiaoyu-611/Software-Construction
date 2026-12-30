@@ -17,10 +17,35 @@ import java.util.List;
  * <p>
  * 任务 19 容错加固：空文件按空数据启动；脏行跳过并备份原文件后重写有效数据；
  * 读取异常只提示不崩溃。
+ *
+ * @author 12421
  */
 public class ResourceFileUtil {
+
+    /** 资源数据文件名（放在项目根目录） */
     private static final String FILE_NAME = "resource.txt";
 
+    /** 字段分隔符 */
+    private static final String FIELD_SEPARATOR = "|";
+
+    /** 按字段分隔符切分的正则（竖线在正则里是元字符，必须转义） */
+    private static final String FIELD_SEPARATOR_REGEX = "\\|";
+
+    /** 一行文本应有的字段个数：id|name|type|status|location|description */
+    private static final int FIELD_COUNT = 6;
+
+    /**
+     * 资源字段下标：与 formatResource 的输出顺序严格一一对应，
+     * 解析时用名字而不是裸数字，字段顺序调整只需改这一处。
+     */
+    private static final int IDX_ID = 0;
+    private static final int IDX_NAME = 1;
+    private static final int IDX_TYPE = 2;
+    private static final int IDX_STATUS = 3;
+    private static final int IDX_LOCATION = 4;
+    private static final int IDX_DESCRIPTION = 5;
+
+    /** 备份文件的时间戳格式 */
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
     /**
@@ -29,13 +54,17 @@ public class ResourceFileUtil {
     public static List<CampusResource> loadResources() {
         List<CampusResource> list = new ArrayList<>();
         File file = new File(FILE_NAME);
-        if (!file.exists() || file.length() == 0) return list;
+        if (!file.exists() || file.length() == 0) {
+            return list;
+        }
 
         int invalidLines = 0;
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             String line;
             while ((line = reader.readLine()) != null) {
-                if (line.trim().isEmpty()) continue;
+                if (line.trim().isEmpty()) {
+                    continue;
+                }
                 CampusResource r = parseResource(line);
                 if (r != null) {
                     list.add(r);
@@ -100,19 +129,32 @@ public class ResourceFileUtil {
         }
     }
 
-    // 将资源对象格式化为一行文本：id|name|type|status|location|description
+    /**
+     * 将资源对象格式化为一行文本：id|name|type|status|location|description。
+     *
+     * @param r 资源对象
+     * @return 单行文本，字段之间用竖线分隔
+     */
     private static String formatResource(CampusResource r) {
-        return r.getId() + "|" + r.getName() + "|" + r.getType() + "|"
-                + r.getStatus().name() + "|" + r.getLocation() + "|" + r.getDescription();
+        return r.getId() + FIELD_SEPARATOR + r.getName() + FIELD_SEPARATOR + r.getType() + FIELD_SEPARATOR
+                + r.getStatus().name() + FIELD_SEPARATOR + r.getLocation() + FIELD_SEPARATOR + r.getDescription();
     }
 
-    // 解析一行文本为资源对象，格式错误返回null
+    /**
+     * 解析一行文本为资源对象。
+     *
+     * @param line 一行文本，格式为 id|name|type|status|location|description
+     * @return 解析出的资源对象；字段个数不符或状态值非法时返回 null（由调用方按脏行跳过）
+     */
     private static CampusResource parseResource(String line) {
-        String[] parts = line.split("\\|");
-        if (parts.length != 6) return null;
+        String[] parts = line.split(FIELD_SEPARATOR_REGEX);
+        if (parts.length != FIELD_COUNT) {
+            return null;
+        }
         try {
-            ResourceStatus status = ResourceStatus.valueOf(parts[3]);
-            return new CampusResource(parts[0], parts[1], parts[2], status, parts[4], parts[5]);
+            ResourceStatus status = ResourceStatus.valueOf(parts[IDX_STATUS]);
+            return new CampusResource(parts[IDX_ID], parts[IDX_NAME], parts[IDX_TYPE],
+                    status, parts[IDX_LOCATION], parts[IDX_DESCRIPTION]);
         } catch (IllegalArgumentException e) {
             return null;
         }

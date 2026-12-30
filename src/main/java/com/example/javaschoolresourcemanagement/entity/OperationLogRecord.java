@@ -7,6 +7,8 @@ import java.time.LocalDateTime;
  * <p>
  * 纯数据载体：一条记录对应一次带 {@code @OperationLog} 注解的业务方法调用。
  * 由 LogAspect 组装、OperationLogDao 负责内存缓存与 operation_log.txt 持久化。
+ *
+ * @author 12421
  */
 public class OperationLogRecord {
 

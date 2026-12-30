@@ -1,6 +1,7 @@
 package com.example.javaschoolresourcemanagement.common;
 
 import com.example.javaschoolresourcemanagement.common.adapter.LogSerializer;
+import com.example.javaschoolresourcemanagement.common.adapter.PlainToStringSerializer;
 import com.example.javaschoolresourcemanagement.common.adapter.ReflectLogSerializer;
 import com.example.javaschoolresourcemanagement.common.annotation.OperationLog;
 import com.example.javaschoolresourcemanagement.dao.DaoFactory;
@@ -33,11 +34,19 @@ import java.util.stream.IntStream;
  *   <li>把业务方法的 Result 原样返回，绝不修改返回值，也不吞掉业务语义。</li>
  * </ol>
  * 约束：纯 JDK 反射实现，不引入 Spring / AspectJ；业务 Service 内部无一行日志代码。
+ *
+ * @author 12421
  */
 public final class LogAspect {
 
     /** 日志 DAO（单例），构造时已把 operation_log.txt 历史日志读入内存 */
     private static final OperationLogDao LOG_DAO = DaoFactory.getOperationLogDao();
+
+    /** 系统属性名：启动加 -Dlog.serializer=plain 时把序列化实现换成 toString 版（仅供排障） */
+    private static final String SERIALIZER_PROPERTY = "log.serializer";
+
+    /** 属性取值：使用纯 toString 序列化实现 */
+    private static final String SERIALIZER_PLAIN = "plain";
 
     /**
      * 对象序列化器：默认用反射适配器。
@@ -53,6 +62,16 @@ public final class LogAspect {
     public static void setLogSerializer(LogSerializer serializer) {
         if (serializer != null) {
             logSerializer = serializer;
+        }
+    }
+
+    /*
+     * 适配器可插拔的实战入口：默认保持反射实现（对 password 脱敏），
+     * 启动时加 -Dlog.serializer=plain 才切成纯 toString 实现。切面与业务代码都不动。
+     */
+    static {
+        if (SERIALIZER_PLAIN.equalsIgnoreCase(System.getProperty(SERIALIZER_PROPERTY))) {
+            setLogSerializer(new PlainToStringSerializer());
         }
     }
 
@@ -149,8 +168,9 @@ public final class LogAspect {
     }
 
     /**
-     * 入参序列化：任务 16 起统一交给 {@link ObjectReflectUtil#objectToString(Object)} 反射生成，
-     * 不再为每个实体手写拼接；密码参数仍在切面层脱敏。
+     * 入参序列化：任务 16 起统一交给
+     * {@link com.example.javaschoolresourcemanagement.common.util.ObjectReflectUtil#objectToString(Object)}
+     * 反射生成，不再为每个实体手写拼接；密码参数仍在切面层脱敏。
      */
     private static String formatArgs(Method method, Object[] args) {
         if (args == null || args.length == 0) {
@@ -180,10 +200,9 @@ public final class LogAspect {
 
     /** 结果信息：只记成功标志、提示语与数据概要，数据部分由反射工具序列化 */
     private static String describeResult(Object returnValue) {
-        if (!(returnValue instanceof Result)) {
+        if (!(returnValue instanceof Result<?> result)) {
             return "返回值为空或非 Result 类型";
         }
-        Result<?> result = (Result<?>) returnValue;
         StringBuilder sb = new StringBuilder();
         sb.append("success=").append(result.isSuccess())
                 .append("，msg=").append(result.getMsg());
@@ -213,8 +232,7 @@ public final class LogAspect {
                 .filter(m -> m.getName().equals(methodName))
                 .filter(m -> m.getParameterCount() == safeArgs.length)
                 .filter(m -> isTypeMatched(m.getParameterTypes(), safeArgs))
-                .sorted(Comparator.comparing(m -> findAnnotation(m) == null))
-                .findFirst()
+                .min(Comparator.comparing(m -> findAnnotation(m) == null))
                 .orElseThrow(() -> new BusinessException(
                         "未找到方法：" + clazz.getSimpleName() + "." + methodName
                                 + "，参数个数=" + safeArgs.length));

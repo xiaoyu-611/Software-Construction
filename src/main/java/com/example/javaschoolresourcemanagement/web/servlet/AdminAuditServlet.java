@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.io.Serial;
 
 /**
  * 管理员审核动作 Servlet（任务 20 方案 B）
@@ -20,9 +21,13 @@ import java.io.IOException;
  *   <li>action=reject  → 调用 rejectReserve，必须填写驳回原因。</li>
  * </ul>
  * 状态机合法性由 Service 判断，Servlet 只做参数透传与提示。
+ *
+ * @author 12421
  */
 @WebServlet(name = "adminAuditServlet", urlPatterns = "/admin/audit")
 public class AdminAuditServlet extends HttpServlet {
+
+    @Serial
 
     private static final long serialVersionUID = 1L;
 

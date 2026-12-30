@@ -14,11 +14,17 @@ import java.lang.annotation.Target;
  * <p>
  * retention = RUNTIME 是必须的：默认的 CLASS 级别在运行时会被擦除，
  * 反射拿不到注解，切面就失效了。
+ *
+ * @author 12421
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface OperationLog {
 
-    /** 操作描述，例如："新增校园资源"、"提交预约申请"、"审核预约通过" */
+    /**
+     * 操作描述，例如：「新增校园资源」「提交预约申请」「审核预约通过」。
+     *
+     * @return 写入日志 operationDesc 字段的中文描述
+     */
     String value();
 }

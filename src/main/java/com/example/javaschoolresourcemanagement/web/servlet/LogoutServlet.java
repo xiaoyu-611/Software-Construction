@@ -8,14 +8,19 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
+import java.io.Serial;
 
 /**
  * 退出登录 Servlet（任务 20 方案 B）
  * <p>
  * 销毁 Session 后回到登录页，同时给一条提示。
+ *
+ * @author 12421
  */
 @WebServlet(name = "logoutServlet", urlPatterns = "/logout")
 public class LogoutServlet extends HttpServlet {
+
+    @Serial
 
     private static final long serialVersionUID = 1L;
 

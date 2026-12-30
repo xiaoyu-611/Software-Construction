@@ -7,10 +7,16 @@ import com.example.javaschoolresourcemanagement.dao.UserDao;
 import com.example.javaschoolresourcemanagement.entity.User;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+/**
+ * 用户业务实现（饿汉式单例，任务 12 起由 ServiceFactory 统一分发）
+ * <p>
+ * 负责登录校验与注册查重：数据从 DAO 一次性载入内存列表，读多写少，写操作加锁保证一致性。
+ *
+ * @author 12421
+ */
 public class UserServiceImpl implements UserService {
 
     /** 饿汉式单例：类加载时创建唯一实例 */
@@ -55,7 +61,7 @@ public class UserServiceImpl implements UserService {
         if (username == null || username.trim().isEmpty()) {
             return Result.fail("账号不能为空！");
         }
-        if (password == null || password.length() < 6) {
+        if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
             return Result.fail("密码长度不能小于6位！");
         }
         for (User user : userList) {

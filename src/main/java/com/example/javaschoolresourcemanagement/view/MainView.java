@@ -14,6 +14,8 @@ import java.util.Scanner;
  * <p>
  * 只负责登录 / 注册界面的菜单展示、控制台输入读取、以及把输入交给 UserController；
  * 不写业务规则、不访问 Service / Dao、不判断状态机。
+ *
+ * @author 12421
  */
 public class MainView {
 

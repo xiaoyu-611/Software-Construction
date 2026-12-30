@@ -20,6 +20,8 @@ import java.util.Properties;
  *   <li>配置项缺失 → 用默认值；</li>
  *   <li>storageType 非法 → {@link StorageType#from(String)} 内部降级为 file。</li>
  * </ol>
+ *
+ * @author 12421
  */
 public final class ConfigUtil {
 
@@ -82,48 +84,69 @@ public final class ConfigUtil {
         return "未找到配置文件，全部使用默认值（storageType=file）";
     }
 
-    /** 配置来源描述 */
+    /**
+     * 配置来源描述，例如「D:\project\application.properties」或「classpath:application.properties」；
+     * 未读到文件时返回一句说明文字，启动日志直接打印即可。
+     *
+     * @return 配置来源描述
+     */
     public static String getConfigSource() {
         return SOURCE;
     }
 
-    /** 是否成功读到配置文件 */
-    public static boolean isConfigFileFound() {
-        return SOURCE.startsWith("classpath:") || SOURCE.contains(CONFIG_FILE_NAME);
-    }
-
-    /** 配置原文（未经校验），仅用于日志展示 */
+    /**
+     * 配置里的原始 storageType 文本，未经校验，仅用于日志展示。
+     *
+     * @return 原始文本，缺失时返回默认值 file
+     */
     public static String getStorageTypeRaw() {
         return get(KEY_STORAGE_TYPE, StorageType.FILE.getCode());
     }
 
-    /** 校验后的存储类型，永不返回 null */
+    /**
+     * 校验后的存储类型，取值非法时会降级为 file。
+     *
+     * @return 存储类型，永不返回 null
+     */
     public static StorageType getStorageType() {
         return StorageType.from(getStorageTypeRaw());
     }
 
-    /** 是否配置为数据库存储 */
-    public static boolean isDbMode() {
-        return getStorageType() == StorageType.DB;
-    }
-
+    /**
+     * @return 数据库驱动类名
+     */
     public static String getDbDriver() {
         return get(KEY_DB_DRIVER, DEFAULT_DB_DRIVER);
     }
 
+    /**
+     * @return 数据库连接串
+     */
     public static String getDbUrl() {
         return get(KEY_DB_URL, DEFAULT_DB_URL);
     }
 
+    /**
+     * @return 数据库用户名
+     */
     public static String getDbUser() {
         return get(KEY_DB_USER, DEFAULT_DB_USER);
     }
 
+    /**
+     * @return 数据库密码
+     */
     public static String getDbPassword() {
         return get(KEY_DB_PASSWORD, DEFAULT_DB_PASSWORD);
     }
 
-    /** 取配置值，缺失或空白则返回默认值 */
+    /**
+     * 取配置值，缺失或空白则回落到默认值。
+     *
+     * @param key          配置项名
+     * @param defaultValue 配置项缺失时的默认值
+     * @return 去除首尾空白后的配置值
+     */
     public static String get(String key, String defaultValue) {
         String value = PROPERTIES.getProperty(key);
         if (value == null || value.trim().isEmpty()) {

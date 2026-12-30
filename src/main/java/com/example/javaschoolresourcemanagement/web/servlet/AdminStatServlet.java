@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.io.Serial;
 
 /**
  * 管理员统计报表 Servlet（任务 20 方案 B）
@@ -17,9 +18,13 @@ import java.io.IOException;
  * 一次请求聚齐四张报表：资源预约统计、热度 TOP10、用户预约统计、全局状态汇总。
  * 统计逻辑仍是任务 14 的 Stream 管道 + 任务 17 的线程池异步聚合，
  * 本类只把 Result 里的数据放进 request 域交给 JSP 渲染。
+ *
+ * @author 12421
  */
 @WebServlet(name = "adminStatServlet", urlPatterns = "/admin/stats")
 public class AdminStatServlet extends HttpServlet {
+
+    @Serial
 
     private static final long serialVersionUID = 1L;
 

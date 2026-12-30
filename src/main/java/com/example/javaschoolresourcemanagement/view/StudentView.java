@@ -14,6 +14,8 @@ import java.util.List;
  * <p>
  * 只做三件事：打印学生菜单、读取控制台输入、把参数交给 Controller 并展示 Result。
  * 预约时间冲突、资源占用判断、可取消状态判断全部由 Service 负责。
+ *
+ * @author 12421
  */
 public class StudentView {
 

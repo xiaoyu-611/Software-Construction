@@ -19,6 +19,8 @@ import java.util.List;
  * 预约记录 DAO 的数据库实现（任务 19 加分项，MySQL）
  * <p>
  * 审核、取消产生的状态变更都走 saveAll，用事务保证「整表覆盖」的原子性。
+ *
+ * @author 12421
  */
 public class DbReserveDao implements ReserveDao {
 

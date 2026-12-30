@@ -14,6 +14,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * <p>
  * 全局唯一实例，类加载时一次性把 operation_log.txt 加载进内存缓存。
  * 内存缓存为写时复制列表（读多写少），写盘动作丢进线程池异步执行。
+ *
+ * @author 12421
  */
 public class FileOperationLogDao implements OperationLogDao {
 

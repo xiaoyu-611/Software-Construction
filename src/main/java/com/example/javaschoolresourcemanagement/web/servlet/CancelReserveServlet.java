@@ -10,15 +10,20 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.io.Serial;
 
 /**
  * 取消预约 Servlet（任务 20 方案 B）
  * <p>
  * 只有「待审核 / 已通过」可取消，判断仍在业务层（ReserveStatus.isCancelable），
  * 这里只转发并回显提示，属于典型的「视图层不加业务规则」。
+ *
+ * @author 12421
  */
 @WebServlet(name = "cancelReserveServlet", urlPatterns = "/student/cancel")
 public class CancelReserveServlet extends HttpServlet {
+
+    @Serial
 
     private static final long serialVersionUID = 1L;
 

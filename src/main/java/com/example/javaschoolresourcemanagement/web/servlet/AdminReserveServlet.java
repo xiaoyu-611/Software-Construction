@@ -2,6 +2,7 @@ package com.example.javaschoolresourcemanagement.web.servlet;
 
 import com.example.javaschoolresourcemanagement.common.Result;
 import com.example.javaschoolresourcemanagement.controller.ReserveController;
+import com.example.javaschoolresourcemanagement.controller.ResourceController;
 import com.example.javaschoolresourcemanagement.entity.ReserveRecord;
 import com.example.javaschoolresourcemanagement.entity.User;
 import com.example.javaschoolresourcemanagement.web.support.WebSupport;
@@ -13,15 +14,21 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
+import java.io.Serial;
 
 /**
  * 管理员预约审核 Servlet（任务 20 方案 B）
  * <p>
  * GET：scope=pending 看待审核（默认），scope=all 看全部记录；
  * POST 由 {@link AdminAuditServlet} 处理，本类只读不写。
+ *
+ * @author 12421
  */
 @WebServlet(name = "adminReserveServlet", urlPatterns = "/admin/reserves")
 public class AdminReserveServlet extends HttpServlet {
+
+    @Serial
 
     private static final long serialVersionUID = 1L;
 
@@ -29,6 +36,7 @@ public class AdminReserveServlet extends HttpServlet {
     private static final String SCOPE_ALL = "all";
 
     private final transient ReserveController reserveController = new ReserveController();
+    private final transient ResourceController resourceController = new ResourceController();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -43,6 +51,10 @@ public class AdminReserveServlet extends HttpServlet {
 
         if (result.isSuccess()) {
             request.setAttribute("records", result.getData());
+            Result<Map<String, String>> nameResult = resourceController.resourceNameMap();
+            if (nameResult.isSuccess()) {
+                request.setAttribute("resourceNames", nameResult.getData());
+            }
         } else {
             request.setAttribute("error", result.getMsg());
         }

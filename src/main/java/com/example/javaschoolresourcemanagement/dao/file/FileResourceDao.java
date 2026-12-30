@@ -13,6 +13,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * <p>
  * 饿汉单例，构造时一次性把 resource.txt 加载进内存缓存；
  * 新增 / 修改 / 删除后同步写文件并更新缓存，业务层始终拿到同一份数据。
+ *
+ * @author 12421
  */
 public class FileResourceDao implements ResourceDao {
 

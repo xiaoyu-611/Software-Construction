@@ -18,6 +18,8 @@ import java.io.IOException;
  * 采用「POST 处理完 → 重定向到 GET 页面」的方式避免表单重复提交，
  * 提示语放在 session 里，进入下一次请求时搬到 request 域并清除，
  * 保证刷新页面不会重复弹出「操作成功」。
+ *
+ * @author 12421
  */
 @WebFilter(filterName = "flashMessageFilter", urlPatterns = "/*")
 public class FlashMessageFilter implements Filter {

@@ -17,6 +17,8 @@ import java.util.List;
  * <p>
  * saveAll 对应「修改 / 删除后整表同步」这一语义，用事务包住「清空 + 批量写入」，
  * 中途失败会整体回滚，不会出现资源表只写了一半的脏数据。
+ *
+ * @author 12421
  */
 public class DbResourceDao implements ResourceDao {
 

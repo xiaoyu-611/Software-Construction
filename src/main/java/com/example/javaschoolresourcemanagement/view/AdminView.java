@@ -20,6 +20,8 @@ import java.util.Map;
  * <p>
  * 只做三件事：打印管理员菜单、读取控制台输入、把参数交给 Controller 并展示 Result。
  * 不含权限校验、状态机判断、文件读写等逻辑。
+ *
+ * @author 12421
  */
 public class AdminView {
 
@@ -202,8 +204,8 @@ public class AdminView {
     }
 
     private void doHotRank() {
-        String topNText = reader.readLine("请输入要展示的条数（例如 5）：");
-        Result<List<ResourceStatDTO>> result = reserveController.topHotResources(topNText);
+        String topCountText = reader.readLine("请输入要展示的条数（例如 5）：");
+        Result<List<ResourceStatDTO>> result = reserveController.topHotResources(topCountText);
         if (result.isSuccess()) {
             ConsolePrinter.println(result.getMsg());
             ConsolePrinter.printResourceStatList(result.getData());

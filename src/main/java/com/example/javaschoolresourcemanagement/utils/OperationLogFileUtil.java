@@ -18,6 +18,8 @@ import java.util.List;
  * 存储格式（共 8 个字段，以 | 分隔）：
  * logId|username|operateTime|methodFullName|operationDesc|params|resultInfo|exceptionMsg
  * 所有 IO 使用 try-with-resources 自动关流；文本字段中的 | 与换行会被替换，避免破坏行结构。
+ *
+ * @author 12421
  */
 public class OperationLogFileUtil {
 
